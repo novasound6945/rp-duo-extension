@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Duo Swipe Home 앱 아이콘: 두 화면(위·아래) + 아래 화면의 위로 쓸기 표시와 홈 핸들 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <!-- 바탕 원 -->
+    <path android:fillColor="#FF00796B"
+        android:pathData="M24,2a22,22 0 1,0 0.01,0z" />
+    <!-- 위 화면 -->
+    <path android:fillColor="#FFB2DFDB"
+        android:pathData="M13,9h22a2,2 0 0,1 2,2v8a2,2 0 0,1 -2,2h-22a2,2 0 0,1 -2,-2v-8a2,2 0 0,1 2,-2z" />
+    <!-- 아래 화면 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M13,24h22a2,2 0 0,1 2,2v10a2,2 0 0,1 -2,2h-22a2,2 0 0,1 -2,-2v-10a2,2 0 0,1 2,-2z" />
+    <!-- 위로 쓸기 화살표 -->
+    <path android:strokeColor="#FF00796B" android:strokeWidth="2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M19.5,31.5l4.5,-4l4.5,4" />
+    <!-- 홈 핸들 -->
+    <path android:strokeColor="#FF00796B" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M20,35.2h8" />
+</vector>

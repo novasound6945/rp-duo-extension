@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.21 까지 쓰던 한국어 문구는 그대로 둔다(겉모습이 바뀌지 않게).
+         예외: service_desc 는 접근성 설정에만 보이고, 기능마다 켜고 끌 수 있게 된 1.22 부터 기본값에 기대지 않는 문구로 바꿨다. -->
+    <string name="service_desc">아래 화면 아래쪽 제스처(쓸어올려 홈, 최근 앱 패널)와 듀얼 화면 보정 기능을 제공합니다. 기능은 Duo Swipe Home 설정 화면에서 켜고 끕니다.</string>
+    <string name="wp_desc">가로·세로 어느 방향에서도 로고가 가운데 오는 Duo 기본 배경</string>
+
+    <string name="heal_label">띠 지우기</string>
+    <string name="tile_force_portrait">강제 세로</string>
+    <string name="wallpaper_label">Duo 배경화면</string>
+
+    <string name="enable_service_first">접근성에서 Duo Swipe Home을 켜 주세요</string>
+    <string name="force_landscape_first">강제 가로를 먼저 꺼 주세요</string>
+
+    <string name="panel_title">최근 앱</string>
+    <string name="panel_empty">최근 앱이 없습니다</string>
+    <string name="panel_recents_top">위 화면 최근 앱</string>
+    <string name="panel_focus_top">포커스 위로</string>
+    <string name="panel_force_portrait">강제 세로</string>
+    <string name="panel_force_portrait_on">강제 세로: 켜짐</string>
+    <string name="panel_force_portrait_off">강제 세로: 꺼짐</string>
+    <string name="panel_volume_sync">볼륨 동기화</string>
+    <string name="panel_volume_sync_on">볼륨 동기화: 켜짐</string>
+    <string name="panel_volume_sync_off">볼륨 동기화: 꺼짐</string>
+    <string name="pip_close">PIP 닫기</string>
+
+    <!-- 설정 화면 (1.22) -->
+    <string name="settings_service_on">접근성 서비스: 켜짐</string>
+    <string name="settings_service_off">접근성 서비스: 꺼짐</string>
+    <string name="settings_service_help">켜는 법: \'접근성 설정 열기\'를 누르고 Duo Swipe Home 을 찾아 켭니다.\n그 스위치가 회색으로 막혀 있으면: 앱 정보 화면(설정 > 앱 > Duo Swipe Home) 오른쪽 위 메뉴에서 \'제한된 설정 허용\'을 먼저 누르세요.</string>
+    <string name="settings_open_accessibility">접근성 설정 열기</string>
+    <string name="settings_features_header">기능</string>
+    <string name="feat_gestures_title">제스처 띠와 홈 핸들</string>
+    <string name="feat_gestures_desc">아래 화면 맨 아래 띠: 쓸어올리고 떼면 홈, 멈추면 최근 앱.</string>
+    <string name="feat_recents_panel_title">아래 화면 최근 앱 패널</string>
+    <string name="feat_recents_panel_desc">끄면 쓸고 멈출 때 위 화면에 시스템 최근 앱이 뜹니다.</string>
+    <string name="feat_rotation_title">두 화면 회전 통일</string>
+    <string name="feat_rotation_desc">아래 화면이 위 화면 방향을 따르고, 위 화면 홈도 기기 방향을 따라 돕니다.</string>
+    <string name="feat_auto_heal_title">굳은 띠 자동 지우기</string>
+    <string name="feat_auto_heal_desc">위 화면 아래쪽에 굳은 반투명 띠를 자동으로 지웁니다. \'띠 지우기\' 아이콘은 늘 동작합니다.</string>
+    <string name="feat_pip_close_title">PIP 닫기 버튼</string>
+    <string name="feat_pip_close_desc">아래 화면 PIP 창에 ✕ 버튼을 붙입니다.</string>
+    <string name="force_portrait_title">강제 세로</string>
+    <string name="force_portrait_desc">두 화면을 세로로 고정합니다. 빠른 설정 타일·패널 버튼과 같은 스위치입니다.</string>
+    <string name="settings_wallpaper_button">Duo 배경화면 설정</string>
+    <string name="settings_wallpaper_unavailable">라이브 배경화면 화면을 열 수 없습니다</string>
+    <string name="settings_version">버전 %1$s (%2$d)</string>
+</resources>

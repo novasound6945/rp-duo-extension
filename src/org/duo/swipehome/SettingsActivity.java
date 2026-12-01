@@ -1,0 +1,252 @@
+package org.duo.swipehome;
+
+import android.app.Activity;
+import android.app.WallpaperManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * 설정 화면 (1.22): 접근성 서비스 상태, 기능 스위치 다섯 개, 강제 세로, 배경화면, 버전.
+ *
+ * 스위치 값은 Features(prefs "duo")에 쓰기만 한다. 서비스는 같은 프로세스에서 prefs 변경 알림을 받아 바로 따라간다.
+ * 이 화면도 prefs 변경을 듣고 있어서, 타일·패널·dump 로 바뀐 값(강제 세로 포함)을 열려 있는 동안 따라 보여 준다.
+ */
+public class SettingsActivity extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
+    static final int[][] FEATURE_TEXT = {
+            {R.string.feat_gestures_title, R.string.feat_gestures_desc},
+            {R.string.feat_recents_panel_title, R.string.feat_recents_panel_desc},
+            {R.string.feat_rotation_title, R.string.feat_rotation_desc},
+            {R.string.feat_auto_heal_title, R.string.feat_auto_heal_desc},
+            {R.string.feat_pip_close_title, R.string.feat_pip_close_desc},
+    };
+
+    SharedPreferences sp;
+    TextView serviceState, serviceHelp;
+    final Switch[] featureSwitches = new Switch[Features.KEYS.length];
+    Switch fpSwitch;
+    /** 화면을 값에 맞추는 중(이때 스위치 리스너는 아무것도 쓰지 않는다). */
+    boolean updating;
+
+    final Handler handler = new Handler(Looper.getMainLooper());
+    final ContentObserver a11yObserver = new ContentObserver(handler) {
+        @Override public void onChange(boolean selfChange) { refreshService(); }
+    };
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        sp = Features.prefs(this);
+        int pad = dp(20);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(pad, dp(12), pad, pad);
+
+        // 1) 접근성 서비스
+        serviceState = new TextView(this);
+        serviceState.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        col.addView(serviceState, matchWrap());
+
+        serviceHelp = new TextView(this);
+        serviceHelp.setText(R.string.settings_service_help);
+        serviceHelp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        serviceHelp.setLineSpacing(0, 1.15f);
+        serviceHelp.setAlpha(0.8f);
+        LinearLayout.LayoutParams hlp = matchWrap();
+        hlp.topMargin = dp(6);
+        col.addView(serviceHelp, hlp);
+
+        Button openA11y = new Button(this);
+        openA11y.setText(R.string.settings_open_accessibility);
+        openA11y.setAllCaps(false);   // 테마 기본값이 대문자라 "Duo" 가 "DUO" 로 보였다
+        openA11y.setOnClickListener(v -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 0));
+        LinearLayout.LayoutParams alp = wrapWrap();
+        alp.topMargin = dp(8);
+        col.addView(openA11y, alp);
+
+        // 2) 기능 스위치
+        col.addView(header(R.string.settings_features_header));
+        for (int i = 0; i < Features.KEYS.length; i++) {
+            final String key = Features.KEYS[i];
+            Switch sw = addSwitch(col, FEATURE_TEXT[i][0], FEATURE_TEXT[i][1]);
+            sw.setOnCheckedChangeListener((CompoundButton v, boolean on) -> {
+                if (!updating) Features.set(this, key, on);
+            });
+            featureSwitches[i] = sw;
+        }
+
+        // 3) 강제 세로 (타일·패널 버튼과 같은 상태. 서비스가 꺼져 있거나 강제 가로가 켜져 있으면 거부)
+        View gap = new View(this);
+        col.addView(gap, new LinearLayout.LayoutParams(1, dp(8)));
+        fpSwitch = addSwitch(col, R.string.force_portrait_title, R.string.force_portrait_desc);
+        fpSwitch.setOnCheckedChangeListener((CompoundButton v, boolean on) -> {
+            if (updating) return;
+            SwipeHomeService s = SwipeHomeService.instance;
+            String refused = s == null ? getString(R.string.enable_service_first) : s.setForcePortrait(on, "settings");
+            if (refused != null) {
+                Toast.makeText(getApplicationContext(), refused, Toast.LENGTH_LONG).show();
+                refreshSwitches();
+            }
+        });
+
+        // 4) 배경화면
+        Button wp = new Button(this);
+        wp.setText(R.string.settings_wallpaper_button);
+        wp.setAllCaps(false);
+        wp.setOnClickListener(v -> open(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                        .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                new ComponentName(this, DuoWallpaperService.class)),
+                R.string.settings_wallpaper_unavailable));
+        LinearLayout.LayoutParams wlp = wrapWrap();
+        wlp.topMargin = dp(24);
+        col.addView(wp, wlp);
+
+        // 5) 버전
+        TextView ver = new TextView(this);
+        ver.setText(versionText());
+        ver.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        ver.setAlpha(0.6f);
+        LinearLayout.LayoutParams vlp = matchWrap();
+        vlp.topMargin = dp(20);
+        col.addView(ver, vlp);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(col);
+        setContentView(sv);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        sp.registerOnSharedPreferenceChangeListener(this);
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, a11yObserver);
+        refreshService();
+        refreshSwitches();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 접근성 설정에서 돌아왔을 때 (서비스 연결은 설정 값보다 조금 늦을 수 있다)
+        refreshService();
+        handler.postDelayed(this::refreshService, 500);
+    }
+
+    @Override
+    protected void onStop() {
+        sp.unregisterOnSharedPreferenceChangeListener(this);
+        getContentResolver().unregisterContentObserver(a11yObserver);
+        handler.removeCallbacksAndMessages(null);
+        super.onStop();
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+        refreshSwitches();
+    }
+
+    void refreshSwitches() {
+        updating = true;
+        for (int i = 0; i < Features.KEYS.length; i++) {
+            featureSwitches[i].setChecked(sp.getBoolean(Features.KEYS[i], Features.defaultOf(Features.KEYS[i])));
+        }
+        fpSwitch.setChecked(SwipeHomeService.forcePortraitOrientation(this) != -100);
+        updating = false;
+    }
+
+    void refreshService() {
+        boolean on = serviceEnabled(this);
+        serviceState.setText(on ? R.string.settings_service_on : R.string.settings_service_off);
+        serviceHelp.setVisibility(on ? View.GONE : View.VISIBLE);
+    }
+
+    /** 접근성 설정에 이 서비스가 켜져 있거나, 이미 연결돼 있으면 true. */
+    static boolean serviceEnabled(Context c) {
+        if (SwipeHomeService.instance != null) return true;
+        String v = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (v == null || v.isEmpty()) return false;
+        ComponentName me = new ComponentName(c, SwipeHomeService.class);
+        for (String s : v.split(":")) {
+            if (me.equals(ComponentName.unflattenFromString(s))) return true;
+        }
+        return false;
+    }
+
+    String versionText() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return getString(R.string.settings_version, pi.versionName, (int) pi.getLongVersionCode());
+        } catch (PackageManager.NameNotFoundException e) {
+            return "";
+        }
+    }
+
+    void open(Intent i, int failMsg) {
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            if (failMsg != 0) Toast.makeText(this, failMsg, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    Switch addSwitch(LinearLayout col, int title, int desc) {
+        Switch sw = new Switch(this);
+        sw.setText(title);
+        sw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        sw.setMinHeight(dp(48));
+        LinearLayout.LayoutParams slp = matchWrap();
+        slp.topMargin = dp(10);
+        col.addView(sw, slp);
+        TextView d = new TextView(this);
+        d.setText(desc);
+        d.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        d.setAlpha(0.7f);
+        d.setPadding(0, 0, dp(64), 0);
+        col.addView(d, matchWrap());
+        return sw;
+    }
+
+    TextView header(int text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setAllCaps(true);
+        t.setAlpha(0.6f);
+        t.setPadding(0, dp(28), 0, dp(2));
+        t.setLayoutParams(matchWrap());
+        return t;
+    }
+
+    LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    LinearLayout.LayoutParams wrapWrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

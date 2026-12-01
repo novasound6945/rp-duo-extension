@@ -1,0 +1,9 @@
+build/
+out/
+*.keystore
+*.jks
+*.idsig
+.DS_Store
+README.txt
+res-local/
+wallpaper/

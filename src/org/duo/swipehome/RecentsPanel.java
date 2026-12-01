@@ -1,0 +1,616 @@
+package org.duo.swipehome;
+
+import android.app.ActivityOptions;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.text.TextUtils;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.Surface;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 아래 화면(보조 화면) '최근 앱' 패널 (1.13, 1.14).
+ * 시스템 최근 앱 화면은 런처가 위 화면에만 그리므로, 서비스가 기록한 '최근 쓴 앱' 목록을 그 화면에 직접 그린다.
+ * 항목을 누르면 그 앱을 이 화면에 연다(위 화면에서 돌던 태스크면 이 화면으로 옮겨 온다).
+ * 1.14: 기능 버튼 줄(위 화면 최근 앱 / 포커스 위로 / 강제 세로), 게임패드 조작, 아래에서 올라오는 애니메이션.
+ */
+final class RecentsPanel {
+    static final long IN_MS = 200;
+    static final long OUT_MS = 150;
+
+    final SwipeHomeService svc;
+    final int displayId;
+    final Context ctx;
+    final WindowManager wm;
+    final float density;
+
+    PanelRoot root;
+    View scrim;
+    LinearLayout col;
+    LinearLayout buttons;
+    GridLayout grid;
+    TextView fpButton;
+    /** 1.20: 볼륨 동기화 켬/끔 버튼 (1.21: 단독 앱 Duo Vol Sync 의 리모컨) */
+    TextView vsButton;
+    TextView btnRecentsTop, btnFocusTop;
+    /** 좌우 배치 때 항목·버튼을 절대 위치로 놓는 판 */
+    FrameLayout side;
+    View firstItem;
+    /** 창이 붙어 있고 닫는 중이 아님 */
+    boolean showing;
+    /** 창이 붙어 있음 (닫는 애니메이션 중 포함) */
+    boolean attached;
+    int shownRotation;
+
+    RecentsPanel(SwipeHomeService svc, int displayId, Context winCtx, WindowManager wm) {
+        this.svc = svc;
+        this.displayId = displayId;
+        this.ctx = winCtx;
+        this.wm = wm;
+        this.density = winCtx.getResources().getDisplayMetrics().density;
+    }
+
+    int dp(float v) { return Math.round(v * density); }
+
+    int rotation() {
+        try { return ctx.getDisplay().getRotation(); } catch (RuntimeException e) { return Surface.ROTATION_0; }
+    }
+
+    int screenHeight() {
+        DisplayMetrics m = new DisplayMetrics();
+        try { ctx.getDisplay().getRealMetrics(m); } catch (RuntimeException e) { return dp(800); }
+        return m.heightPixels;
+    }
+
+    /** 키: BACK/ESC/B = 닫기, A = 누르기, 포커스가 없을 때 D패드 = 첫 항목에 포커스. */
+    final class PanelRoot extends FrameLayout {
+        PanelRoot(Context c) { super(c); }
+        @Override public boolean dispatchKeyEvent(KeyEvent e) {
+            int k = e.getKeyCode();
+            if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE || k == KeyEvent.KEYCODE_BUTTON_B) {
+                if (e.getAction() == KeyEvent.ACTION_UP) hide("back");
+                return true;
+            }
+            if (k == KeyEvent.KEYCODE_BUTTON_A) {
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    View f = findFocus();
+                    if (f != null) f.performClick();
+                }
+                return true;
+            }
+            boolean dpad = k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN
+                    || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT;
+            View cur = findFocus();
+            if (dpad && e.getAction() == KeyEvent.ACTION_DOWN && (cur == null || cur == this)) {
+                View first = firstItem != null ? firstItem : btnRecentsTop;
+                // 터치로 연 패널(터치 모드)이면 requestFocusFromTouch 로 터치 모드를 벗어나며 첫 항목에 포커스
+                if (first != null && first.requestFocusFromTouch()) return true;
+            }
+            return super.dispatchKeyEvent(e);
+        }
+    }
+
+    /** 보이는 포커스 표시(흰 테두리)가 있는 배경. */
+    Drawable focusBg(int normalColor, float radiusDp) {
+        GradientDrawable focused = new GradientDrawable();
+        focused.setColor(0x40FFFFFF);
+        focused.setCornerRadius(dp(radiusDp));
+        focused.setStroke(dp(3), Color.WHITE);
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setColor(0x55FFFFFF);
+        pressed.setCornerRadius(dp(radiusDp));
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(normalColor);
+        normal.setCornerRadius(dp(radiusDp));
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_focused}, focused);
+        s.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        s.addState(new int[]{}, normal);
+        return s;
+    }
+
+    TextView pillButton(String text, View.OnClickListener l) {
+        TextView b = new TextView(ctx);
+        b.setText(text);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(16), dp(8), dp(16), dp(8));
+        b.setMinHeight(dp(40));
+        b.setBackground(focusBg(0x33FFFFFF, 20));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static final int IDLE_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+    // 포커스 가능: BACK·게임패드 키를 받는다.
+    static final int ACTIVE_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+    WindowManager.LayoutParams wlp;
+
+    /**
+     * 띄우기. 창은 미리 붙여 둔 것(투명·터치 불가·포커스 불가로 대기)을 쓰고, 여기서는 속성만 바꿔 올린다.
+     * 띄울 때 창을 새로 붙이면 창이 화면에 보이기까지의 지연 동안 애니메이션이 끝나 '툭' 나타났다(1.14 화면 녹화로 확인).
+     */
+    void show(String why) {
+        if (!ensureWindow()) return;
+        boolean wasClosing = attached && !showing && col.getTranslationY() < screenHeight() - 1;
+        svc.volRemote.refresh(this::updateButtons);   // 1.21 비동기로 볼륨 동기화 상태 읽기
+        if (showing) {
+            updateButtons();
+            rebuild();
+            svc.L("recents panel refreshed d" + displayId + " (" + why + ")");
+            return;
+        }
+        showing = true;
+        shownRotation = rotation();
+        setActive(true);
+        updateButtons();
+        // 대기 중에 미리 만들어 둔 목록을 그대로 쓴다. 띄울 때 아이콘을 새로 만들면 첫 프레임이 늦어
+        // 200ms 애니메이션이 2~3 프레임만 그려지고 '툭' 나타났다(1.14 측정: frames=3).
+        if (!contentKey().equals(builtKey)) rebuild();
+        if (!wasClosing) {
+            col.setTranslationY(screenHeight());
+            scrim.setAlpha(0f);
+        }
+        animateIn();
+        svc.applyStrip(displayId);   // 패널이 열려 있는 동안 알약 숨김
+        svc.L("recents panel shown d" + displayId + " (" + why + ") items=" + svc.recentPkgs.size()
+                + (wasClosing ? " (was closing)" : ""));
+    }
+
+    void setActive(boolean active) {
+        if (!attached || wlp == null) return;
+        int f = active ? ACTIVE_FLAGS : IDLE_FLAGS;
+        if (wlp.flags == f) return;
+        wlp.flags = f;
+        try { wm.updateViewLayout(root, wlp); } catch (RuntimeException e) { svc.L("W panel flags: " + e); }
+    }
+
+    /** 패널 창을 (없으면) 만들어 대기 상태로 붙인다. 띠가 붙을 때 미리 부른다. */
+    boolean ensureWindow() {
+        if (attached) return true;
+        root = new PanelRoot(ctx);
+        root.setClickable(true);
+        root.setOnClickListener(v -> hide("outside"));
+        // 클릭 가능한 뷰는 기본(FOCUSABLE_AUTO)으로 포커스를 받아 D패드 첫 입력이 바탕에 걸린다 — 막는다.
+        root.setFocusable(View.NOT_FOCUSABLE);
+
+        scrim = new View(ctx);
+        scrim.setBackgroundColor(0xFA101010);
+        root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        col = new LinearLayout(ctx);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(16), dp(20), dp(16), dp(28));
+        root.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView title = new TextView(ctx);
+        title.setText(ctx.getString(R.string.panel_title));
+        title.setTextColor(Color.WHITE);
+        TextView recentsTop = pillButton(ctx.getString(R.string.panel_recents_top), v -> { hide("button recents-top"); svc.panelRecentsTop(); });
+        TextView focusTop = pillButton(ctx.getString(R.string.panel_focus_top), v -> { hide("button focus-top"); svc.focusTopDisplay("panel"); });
+        fpButton = pillButton(ctx.getString(R.string.panel_force_portrait), v -> { hide("button force-portrait"); svc.panelToggleForcePortrait(); });
+        // 누르면 볼륨 동기화를 켜거나 끈다. 패널은 닫지 않고 글자만 바꾼다(상태를 바로 볼 수 있게).
+        // 1.21: 실제 켜고 끄기는 단독 앱 Duo Vol Sync 가 한다. 리모컨 호출은 백그라운드에서, 결과로 글자만 갱신.
+        vsButton = pillButton(ctx.getString(R.string.panel_volume_sync), v -> svc.volRemote.toggle(this::updateButtons));
+        btnRecentsTop = recentsTop;
+        btnFocusTop = focusTop;
+
+        if (SwipeHomeService.PANEL_SIDE_LAYOUT) {
+            // 1.14 좌우 배치: 제목은 가운데 위에 작게, 항목·버튼은 rebuild 에서 좌우 가장자리에 놓는다.
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            title.setTextColor(0xFFBDBDBD);
+            title.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.setPadding(0, dp(10), 0, 0);
+            col.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            side = new FrameLayout(ctx);
+            col.addView(side, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            updateButtons();
+        } else {
+        // 위쪽 줄: 제목
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        col.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 기능 버튼 줄
+        buttons = new LinearLayout(ctx);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setPadding(0, dp(10), 0, 0);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.rightMargin = dp(10);
+        buttons.addView(recentsTop, blp);
+        buttons.addView(focusTop, new LinearLayout.LayoutParams(blp));
+        buttons.addView(fpButton, new LinearLayout.LayoutParams(blp));
+        buttons.addView(vsButton, new LinearLayout.LayoutParams(blp));
+        col.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        updateButtons();
+
+        ScrollView sv = new ScrollView(ctx);
+        sv.setFillViewport(true);
+        grid = new GridLayout(ctx);
+        grid.setPadding(0, dp(12), 0, 0);
+        sv.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // 격자의 빈 곳(항목 밖)을 탭하면 닫는다. 항목은 자기 클릭이 먼저 받는다. 스크롤은 그대로.
+        final android.view.GestureDetector tapDetector = new android.view.GestureDetector(ctx,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onSingleTapUp(android.view.MotionEvent e) {
+                        hide("outside");
+                        return true;
+                    }
+                });
+        sv.setOnTouchListener((v, e) -> { tapDetector.onTouchEvent(e); return false; });
+        col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
+
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                IDLE_FLAGS,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.setFitInsetsTypes(0);
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        lp.setTitle("DuoRecents-" + displayId);
+        lp.windowAnimations = 0;   // 시스템 창 애니메이션 없이 우리 애니메이션만
+
+        // 대기 위치: 화면 아래 밖, 바탕 투명
+        col.setTranslationY(screenHeight());
+        scrim.setAlpha(0f);
+        try {
+            wm.addView(root, lp);
+            wlp = lp;
+            attached = true;
+            showing = false;
+            svc.L("recents panel window ready d" + displayId + " (idle)");
+            root.post(this::rebuild);   // 대기 중에 미리 그려 둔다
+            // 화면이 돌아 크기가 바뀌면 대기 중에 다시 그려 둔다
+            root.addOnLayoutChangeListener((v, l, t, r2, b, ol, ot, or2, ob) -> {
+                if ((r2 - l) != (or2 - ol) || (b - t) != (ob - ot)) {
+                    v.post(() -> { if (!contentKey().equals(builtKey)) rebuild(); });
+                }
+            });
+            return true;
+        } catch (RuntimeException e) {
+            svc.L("W recents panel attach failed d" + displayId + ": " + e);
+            root = null;
+            return false;
+        }
+    }
+
+    void animateIn() {
+        if (col == null) return;
+        col.animate().cancel();
+        scrim.animate().cancel();
+        final long t0 = android.os.SystemClock.uptimeMillis();
+        final int[] frames = {0};
+        col.animate().translationY(0f).setDuration(IN_MS).setInterpolator(new DecelerateInterpolator(2f))
+                .setUpdateListener(a -> frames[0]++)
+                .withEndAction(() -> svc.L("panel in-anim done frames=" + frames[0] + " in "
+                        + (android.os.SystemClock.uptimeMillis() - t0) + "ms"))
+                .start();
+        scrim.animate().alpha(1f).setDuration(IN_MS).start();
+    }
+
+    /** 아래로 내려가며 닫는다. 애니메이션이 끝나면 창을 대기 상태(터치·포커스 불가)로 돌린다. */
+    void hide(String why) {
+        if (!attached || !showing) return;
+        showing = false;
+        svc.L("recents panel hiding d" + displayId + " (" + why + ")");
+        svc.applyStrip(displayId);
+        final PanelRoot r = root;
+        col.animate().cancel();
+        scrim.animate().cancel();
+        scrim.animate().alpha(0f).setDuration(OUT_MS).start();
+        col.animate().translationY(Math.max(screenHeight(), dp(400))).setDuration(OUT_MS)
+                .setInterpolator(new AccelerateInterpolator())
+                .withEndAction(() -> {
+                    if (!showing && root == r) {
+                        setActive(false);
+                        svc.L("recents panel idle d" + displayId);
+                    }
+                })
+                .start();
+    }
+
+    /** 애니메이션 없이 바로 대기 상태로 (회전 등). */
+    void hideNow(String why) {
+        if (!attached) return;
+        boolean was = showing;
+        showing = false;
+        col.animate().cancel();
+        scrim.animate().cancel();
+        col.setTranslationY(screenHeight());
+        scrim.setAlpha(0f);
+        setActive(false);
+        svc.applyStrip(displayId);
+        if (was) svc.L("recents panel hidden now d" + displayId + " (" + why + ")");
+    }
+
+    /** 창을 아예 뗀다 (띠 떼기). */
+    void removeNow(String why) {
+        if (!attached) return;
+        attached = false;
+        showing = false;
+        if (col != null) col.animate().cancel();
+        if (scrim != null) scrim.animate().cancel();
+        try { wm.removeViewImmediate(root); } catch (RuntimeException ignored) { }
+        root = null;
+        grid = null;
+        col = null;
+        scrim = null;
+        buttons = null;
+        side = null;
+        btnRecentsTop = null;
+        btnFocusTop = null;
+        fpButton = null;
+        vsButton = null;
+        firstItem = null;
+        svc.L("recents panel removed d" + displayId + " (" + why + ")");
+    }
+
+    void updateButtons() {
+        if (fpButton == null) return;
+        fpButton.setText(ctx.getString(svc.forcePortrait != -100 ? R.string.panel_force_portrait_on : R.string.panel_force_portrait_off));
+        if (vsButton != null) {
+            // 단독 앱이 없거나 Provider 가 안 잡히면 숨긴다. 읽기 전에는 마지막으로 알던 값.
+            Boolean on = svc.volRemote.lastEnabled;
+            vsButton.setVisibility(svc.volRemote.available ? View.VISIBLE : View.GONE);
+            vsButton.setText(ctx.getString(on == null ? R.string.panel_volume_sync
+                    : on ? R.string.panel_volume_sync_on : R.string.panel_volume_sync_off));
+        }
+    }
+
+    String builtKey;
+    final java.util.HashMap<String, Drawable> iconCache = new java.util.HashMap<>();
+
+    String contentKey() {
+        return svc.recentPkgs + "|" + (root == null ? 0 : root.getWidth()) + "x" + (root == null ? 0 : root.getHeight());
+    }
+
+    /** 목록으로 격자를 다시 그린다. */
+    void rebuild() {
+        if (!attached) return;
+        builtKey = contentKey();
+        if (side != null) { rebuildSide(); return; }
+        if (grid == null) return;
+        grid.removeAllViews();
+        firstItem = null;
+        int width = root.getWidth() - dp(32);
+        if (width <= 0) width = ctx.getResources().getDisplayMetrics().widthPixels - dp(32);
+        int cellW = dp(104);
+        int cols = Math.max(3, width / cellW);
+        cellW = width / cols;
+        grid.setColumnCount(cols);
+        List<String> pkgs = new ArrayList<>(svc.recentPkgs);
+        PackageManager pm = ctx.getPackageManager();
+        if (pkgs.isEmpty()) {
+            TextView empty = new TextView(ctx);
+            empty.setText(ctx.getString(R.string.panel_empty));
+            empty.setTextColor(0xFFBDBDBD);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            empty.setPadding(0, dp(24), 0, 0);
+            grid.addView(empty);
+            return;
+        }
+        for (final String pkg : pkgs) {
+            CharSequence label = pkg;
+            Drawable icon = null;
+            try {
+                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                label = pm.getApplicationLabel(ai);
+                icon = pm.getApplicationIcon(ai);
+            } catch (PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            FrameLayout cell = new FrameLayout(ctx);
+            cell.setPadding(dp(3), dp(3), dp(3), dp(3));
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            box.setPadding(dp(4), dp(11), dp(4), dp(8));
+            box.setBackground(focusBg(0x00000000, 14));
+            ImageView iv = new ImageView(ctx);
+            iv.setImageDrawable(icon);
+            box.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+            TextView tv = new TextView(ctx);
+            tv.setText(label);
+            tv.setTextColor(Color.WHITE);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setGravity(Gravity.CENTER_HORIZONTAL);
+            tv.setPadding(0, dp(6), 0, 0);
+            box.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            box.setFocusable(true);
+            box.setClickable(true);
+            box.setOnClickListener(v -> open(pkg));
+            cell.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (firstItem == null) firstItem = box;
+
+            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+            glp.width = cellW;
+            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            grid.addView(cell, glp);
+        }
+        // 게임패드로 열었을 때(터치 모드가 아닐 때) 첫 항목에 포커스. 터치 모드면 첫 D패드 입력 때 준다.
+        if (firstItem != null && !root.isInTouchMode()) firstItem.requestFocus();
+    }
+
+    /** 항목 하나(아이콘 + 이름). 포커스 표시 있음. */
+    View makeItem(final String pkg, PackageManager pm) {
+        CharSequence label;
+        Drawable icon;
+        try {
+            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            label = pm.getApplicationLabel(ai);
+            icon = iconCache.get(pkg);
+            if (icon == null) {
+                icon = pm.getApplicationIcon(ai);
+                iconCache.put(pkg, icon);
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            return null;
+        }
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(4), dp(10), dp(4), dp(8));
+        box.setBackground(focusBg(0x00000000, 14));
+        ImageView iv = new ImageView(ctx);
+        iv.setImageDrawable(icon);
+        box.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView tv = new TextView(ctx);
+        tv.setText(label);
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setGravity(Gravity.CENTER_HORIZONTAL);
+        tv.setPadding(0, dp(6), 0, 0);
+        box.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.setFocusable(true);
+        box.setClickable(true);
+        box.setOnClickListener(v -> open(pkg));
+        return box;
+    }
+
+    static final int CELL_W_DP = 96, CELL_H_DP = 104, EDGE_DP = 10, BTN_H_DP = 48;
+    /** 좌우 배치 때 실제로 놓은 칸 수(dump 용) */
+    int sideSlots, sideCols, sideRows;
+
+    /**
+     * 좌우 배치 (1.14, 기기를 쥐었을 때 가운데는 엄지가 닿기 어렵다).
+     * 가운데 폭(화면 너비의 약 1/3)을 비우고 양쪽 가장자리에 칸을 만든다. 엄지 기준점(각 가장자리, 높이 55%)에서
+     * 가까운 칸부터 정렬해, 최근 앱 순서대로 왼쪽·오른쪽을 번갈아 채운다. 넘치는 앱은 보이지 않는다(칸 수까지만).
+     * 기능 버튼: 왼쪽 아래 = 위 화면 최근 앱, 포커스 위로 (둘 다 위 화면으로 가는 버튼, 왼쪽 D패드 쪽),
+     *           오른쪽 아래 = 강제 세로, 볼륨 동기화.
+     */
+    void rebuildSide() {
+        side.removeAllViews();
+        firstItem = null;
+        int W = side.getWidth(), H = side.getHeight();
+        if (W <= 0 || H <= 0) { side.post(this::rebuildSide); return; }
+        int cw = dp(CELL_W_DP), ch = dp(CELL_H_DP), edge = dp(EDGE_DP), bh = dp(BTN_H_DP);
+        int sideW = (W - W / 3) / 2 - edge;
+        int cols = Math.max(1, Math.min(3, sideW / cw));
+        // 버튼 자리: 왼쪽 2개, 오른쪽 1개를 아래에 세로로 쌓는다.
+        int leftBtnH = 2 * bh + dp(8), rightBtnH = 2 * bh + dp(8);
+        int rowsL = Math.max(1, (H - leftBtnH - dp(4)) / ch);
+        int rowsR = Math.max(1, (H - rightBtnH - dp(4)) / ch);
+        sideCols = cols;
+        sideRows = Math.max(rowsL, rowsR);
+        // 칸 목록 (중심 좌표)
+        List<int[]> left = new ArrayList<>(), right = new ArrayList<>();
+        float thumbY = (H + side.getTop()) * 0.55f - side.getTop();   // 화면 높이 55% (판 기준 좌표로)
+        for (int c = 0; c < cols; c++) {
+            for (int r = 0; r < rowsL; r++) left.add(new int[]{edge + c * cw, r * ch});
+            for (int r = 0; r < rowsR; r++) right.add(new int[]{W - edge - (c + 1) * cw, r * ch});
+        }
+        final float ty = thumbY;
+        java.util.Comparator<int[]> byL = (a, b) -> Float.compare(dist(a[0] + cw / 2f, a[1] + ch / 2f, 0, ty),
+                dist(b[0] + cw / 2f, b[1] + ch / 2f, 0, ty));
+        java.util.Comparator<int[]> byR = (a, b) -> Float.compare(dist(a[0] + cw / 2f, a[1] + ch / 2f, W, ty),
+                dist(b[0] + cw / 2f, b[1] + ch / 2f, W, ty));
+        java.util.Collections.sort(left, byL);
+        java.util.Collections.sort(right, byR);
+        sideSlots = left.size() + right.size();
+
+        PackageManager pm = ctx.getPackageManager();
+        int li = 0, ri = 0, n = 0;
+        for (String pkg : new ArrayList<>(svc.recentPkgs)) {
+            boolean toLeft = (n % 2 == 0) ? li < left.size() : ri >= right.size();
+            View item = makeItem(pkg, pm);
+            if (item == null) continue;
+            int[] slot;
+            if (toLeft && li < left.size()) slot = left.get(li++);
+            else if (ri < right.size()) slot = right.get(ri++);
+            else if (li < left.size()) slot = left.get(li++);
+            else break;
+            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(cw, ViewGroup.LayoutParams.WRAP_CONTENT);
+            flp.leftMargin = slot[0];
+            flp.topMargin = slot[1];
+            side.addView(item, flp);
+            if (firstItem == null) firstItem = item;
+            n++;
+        }
+        if (n == 0) {
+            TextView empty = new TextView(ctx);
+            empty.setText(ctx.getString(R.string.panel_empty));
+            empty.setTextColor(0xFFBDBDBD);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            elp.gravity = Gravity.CENTER;
+            side.addView(empty, elp);
+        }
+        // 버튼: 아래 좌우 모서리
+        addSideButton(btnFocusTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(4));
+        addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(8) + bh);
+        addSideButton(fpButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(4));
+        addSideButton(vsButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(8) + bh);
+        if (firstItem != null && !root.isInTouchMode()) firstItem.requestFocus();
+    }
+
+    void addSideButton(View b, int gravity, int sideMargin, int bottom) {
+        if (b == null) return;
+        if (b.getParent() != null) ((ViewGroup) b.getParent()).removeView(b);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(BTN_H_DP - 8));
+        lp.gravity = gravity;
+        if ((gravity & Gravity.LEFT) == Gravity.LEFT) lp.leftMargin = sideMargin; else lp.rightMargin = sideMargin;
+        lp.bottomMargin = bottom;
+        side.addView(b, lp);
+    }
+
+    static float dist(float x, float y, float x0, float y0) {
+        float dx = x - x0, dy = y - y0;
+        return dx * dx + dy * dy;
+    }
+
+    /** 그 앱을 이 화면에 연다. 위 화면에서 돌던 태스크면 이 화면으로 옮겨 온다. */
+    void open(String pkg) {
+        Intent i = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) {
+            svc.L("recents open " + pkg + ": no launch intent");
+            return;
+        }
+        // NO_USER_ACTION: 지금 이 화면 앞 앱이 userLeaving 으로 PIP 에 들어가지 않게(아래 화면 PIP 는 다루기 어렵다, 1.8 참고).
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        ActivityOptions o = ActivityOptions.makeBasic();
+        o.setLaunchDisplayId(displayId);
+        try {
+            svc.startActivity(i, o.toBundle());
+            svc.L("recents open " + pkg + " on d" + displayId);
+        } catch (RuntimeException e) {
+            svc.L("W recents open " + pkg + " failed: " + e);
+        }
+        hide("open " + pkg);
+    }
+}
