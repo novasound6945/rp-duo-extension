@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.View;
@@ -173,7 +174,17 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
         scroll = sv;
         Updater.onAppStart(this);
         // 다시 만들어질 때(회전 등)는 처음 인텐트의 extra 가 그대로 오므로 처음 한 번만
-        if (b == null) handleUpdateIntent(getIntent());
+        if (b == null) {
+            handleUpdateIntent(getIntent());
+        } else {
+            // 다시 만들어짐(다른 화면으로 옮겨짐·회전): 아직 못 한 요청은 한 번만 이어서 한다.
+            pendingUpdate = b.getString(STATE_PENDING);
+            updateScrolledAt = b.getLong(STATE_SCROLLED_AT, 0);
+            if (pendingUpdate == null && SystemClock.uptimeMillis() - updateScrolledAt < RESCROLL_MS) {
+                // 요청은 이미 했지만 그 직후 다시 만들어져 스크롤 위치를 잃은 경우: 스크롤만 다시(설치는 다시 안 함)
+                scroll.post(this::scrollToUpdate);
+            }
+        }
     }
 
     @Override
@@ -183,12 +194,48 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
         handleUpdateIntent(intent);
     }
 
+    // ---- 업데이트 항목 요청(패널 "새 버전" 표시 = update, dump update install = install)
+    //   이미 다른 화면에 떠 있던 설정 화면은 onNewIntent 로 요청을 받은 직후 새 화면으로 옮겨지며 다시 만들어진다.
+    //   다시 만들 때는 처음 인텐트를 쓰므로 extra 가 없다(1.25 기기 확인: 스크롤 안 됨) → 요청을 필드에 들고 저장 상태로 넘겨,
+    //   자리 잡은 뒤 한 번만 실행하고 지운다. 회전 등으로 나중에 다시 만들어져도 되풀이하지 않는다.
+    static final String STATE_PENDING = "pending_update", STATE_SCROLLED_AT = "update_scrolled_at";
+    static final long PENDING_DELAY_MS = 250, RESCROLL_MS = 2000;
+    String pendingUpdate;
+    long updateScrolledAt;
+    final Runnable runPending = this::runPendingUpdate;
+
     void handleUpdateIntent(Intent i) {
         String what = i != null ? i.getStringExtra(EXTRA_UPDATE) : null;
         if (what == null) return;
-        i.removeExtra(EXTRA_UPDATE);   // 화면을 다시 만들 때 또 하지 않게
-        scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, updateSection.getTop() - dp(8))));
-        if ("install".equals(what)) scroll.post(this::onUpdateClicked);
+        i.removeExtra(EXTRA_UPDATE);
+        pendingUpdate = what;
+        schedulePending();
+    }
+
+    void schedulePending() {
+        handler.removeCallbacks(runPending);
+        handler.postDelayed(runPending, PENDING_DELAY_MS);
+    }
+
+    void runPendingUpdate() {
+        String what = pendingUpdate;
+        if (what == null || isFinishing()) return;
+        pendingUpdate = null;
+        scrollToUpdate();
+        updateScrolledAt = SystemClock.uptimeMillis();
+        Updater.log("settings request " + what + " done");
+        if ("install".equals(what)) onUpdateClicked();
+    }
+
+    void scrollToUpdate() {
+        if (scroll != null && updateSection != null) scroll.smoothScrollTo(0, Math.max(0, updateSection.getTop() - dp(8)));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString(STATE_PENDING, pendingUpdate);
+        out.putLong(STATE_SCROLLED_AT, updateScrolledAt);
     }
 
     @Override
@@ -210,6 +257,7 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
         // 접근성 설정에서 돌아왔을 때 (서비스 연결은 설정 값보다 조금 늦을 수 있다)
         refreshService();
         handler.postDelayed(this::refreshService, 500);
+        if (pendingUpdate != null) schedulePending();   // onStop 이 예약을 지웠을 수 있다
         if (getDisplay() != null) Updater.uiDisplay = getDisplay().getDisplayId();
         // '이 출처에서 설치 허용' 화면에서 돌아옴: 켜졌으면 이어서, 아니면 그 사유를 남긴다
         if (Updater.awaitingPermission) {
