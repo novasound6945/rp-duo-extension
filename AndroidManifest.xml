@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.duo.swipehome"
-    android:versionCode="25"
-    android:versionName="1.23">
+    android:versionCode="26"
+    android:versionName="1.24">
 
     <!-- 패키지 가시성(targetSdk 30+): 기본 HOME / SECONDARY_HOME 질의용.
          org.duo.volsync: 볼륨 동기화 단독 앱 Duo Vol Sync 의 Provider(리모컨)를 찾기 위함.
@@ -10,6 +10,13 @@
          키가 달라도 두 앱 설치는 막히지 않고, 패널의 볼륨 버튼만 숨는다). -->
     <!-- 최근 앱 패널 상태 줄(1.23): 와이파이 연결 여부를 읽는다(SSID 는 읽지 않음) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 앱 내 업데이트(1.24): GitHub 릴리즈에 새 버전을 묻고 APK 를 받는 데만 쓴다(그 밖의 통신 없음).
+         자동 확인을 끄면 사용자가 버튼을 누를 때만 접속한다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 받은 APK 를 PackageInstaller 세션으로 설치(사용자가 '이 출처에서 설치 허용'을 켜야 함). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- API 31+: 이 앱이 설치한 판을 다시 업데이트할 때 조건이 맞으면 확인 화면 없이(조건이 안 맞으면 시스템이 묻는다). -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <queries>
         <package android:name="org.duo.volsync" />
@@ -48,20 +55,15 @@
             </intent-filter>
         </activity>
 
+        <!-- 1.24 회전 뒤 남는 시스템 보조 핸들 정리용 전용 화면(HandleFix). 반투명, 최근 앱·기록에 안 남음, 외부에서 못 띄움. -->
         <activity
-            android:name=".HealActivity"
-            android:label="@string/heal_label"
-            android:icon="@drawable/ic_heal"
-            android:exported="true"
+            android:name=".HandleFixActivity"
+            android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:taskAffinity="org.duo.swipehome.handlefix"
+            android:resizeableActivity="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- 시험용 액티비티 두 개: DUMP 권한으로 막아 셸(adb)과 이 앱 자신(같은 uid)만 띄울 수 있게 한다. -->
         <activity
@@ -84,6 +86,11 @@
             android:permission="android.permission.DUMP"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+
+        <!-- 앱 내 업데이트: PackageInstaller 세션 결과. 외부에서 못 보냄. -->
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false" />
 
         <service
             android:name=".ForcePortraitTileService"

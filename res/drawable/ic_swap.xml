@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 화면 맞바꾸기: 위로 가는 화살표(왼쪽)와 아래로 가는 화살표(오른쪽)가 엇갈린 교환 표시 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M8,19V5 M4,9l4,-4l4,4 M16,5v14 M12,15l4,4l4,-4" />
+</vector>

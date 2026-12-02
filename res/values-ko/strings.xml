@@ -7,7 +7,6 @@
     <string name="service_desc">아래 화면 아래쪽 제스처(쓸어올려 홈, 최근 앱 패널)와 듀얼 화면 보정 기능을 제공합니다. 기능은 홈 익스텐션 설정 화면에서 켜고 끕니다.</string>
     <string name="wp_desc">가로·세로 어느 방향에서도 로고가 가운데 오는 Duo 기본 배경</string>
 
-    <string name="heal_label">띠 지우기</string>
     <string name="tile_rotation">회전 모드</string>
     <string name="wallpaper_label">Duo 배경화면</string>
 
@@ -26,6 +25,8 @@
     <string name="panel_volume_sync_on">볼륨 동기화: 켜짐</string>
     <string name="panel_volume_sync_off">볼륨 동기화: 꺼짐</string>
     <string name="pip_close">PIP 닫기</string>
+    <string name="panel_swap">위아래 바꾸기</string>
+    <string name="swap_home">홈</string>
 
     <!-- 설정 화면 (1.22) -->
     <string name="settings_service_on">접근성 서비스: 켜짐</string>
@@ -34,13 +35,13 @@
     <string name="settings_open_accessibility">접근성 설정 열기</string>
     <string name="settings_features_header">기능</string>
     <string name="feat_gestures_title">제스처 띠와 홈 핸들</string>
-    <string name="feat_gestures_desc">아래 화면 맨 아래 띠: 쓸어올리고 떼면 홈, 멈추면 최근 앱.</string>
+    <string name="feat_gestures_desc">아래 화면 맨 아래 띠: 짧게 쓸어올리면 홈, 길게 쓸어올리거나 쓸고 멈추면 최근 앱.</string>
     <string name="feat_recents_panel_title">아래 화면 최근 앱 패널</string>
     <string name="feat_recents_panel_desc">끄면 쓸고 멈출 때 위 화면에 시스템 최근 앱이 뜹니다.</string>
     <string name="feat_rotation_title">두 화면 회전 통일</string>
     <string name="feat_rotation_desc">아래 화면이 위 화면 방향을 따르고, 위 화면 홈도 기기 방향을 따라 돕니다.</string>
     <string name="feat_auto_heal_title">굳은 띠 자동 지우기</string>
-    <string name="feat_auto_heal_desc">위 화면 아래쪽에 굳은 반투명 띠를 자동으로 지웁니다. \'띠 지우기\' 아이콘은 늘 동작합니다.</string>
+    <string name="feat_auto_heal_desc">위 화면 아래쪽에 굳은 반투명 띠를 자동으로 지웁니다.</string>
     <string name="feat_pip_close_title">PIP 닫기 버튼</string>
     <string name="feat_pip_close_desc">아래 화면 PIP 창에 ✕ 버튼을 붙입니다.</string>
     <string name="rotation_mode_title">회전 모드</string>
@@ -50,5 +51,42 @@
     <string name="rotation_portrait">강제 세로</string>
     <string name="settings_wallpaper_button">Duo 배경화면 설정</string>
     <string name="settings_wallpaper_unavailable">라이브 배경화면 화면을 열 수 없습니다</string>
-    <string name="settings_version">버전 %1$s (%2$d)</string>
+    <!-- 앱 내 업데이트 (GitHub 릴리즈) -->
+    <string name="panel_update_badge">새 버전</string>
+    <string name="settings_update_header">업데이트</string>
+    <string name="update_current">지금 버전 %1$s (%2$d)</string>
+    <string name="update_status_never">아직 확인하지 않았습니다</string>
+    <string name="update_status_checking">확인하는 중…</string>
+    <string name="update_status_downloading">내려받는 중… %1$d%%</string>
+    <string name="update_status_installing">설치하는 중…</string>
+    <string name="update_status_latest">최신 버전입니다</string>
+    <string name="update_status_available">새 버전 %1$s 가 있습니다</string>
+    <string name="update_last_checked">마지막 확인: %1$s</string>
+    <string name="update_notes_title">%1$s 변경 사항</string>
+    <string name="update_err_network">GitHub 에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.</string>
+    <string name="update_err_rate">GitHub 가 지금은 이 기기의 요청을 받지 않습니다(요청 한도). 잠시 뒤 다시 시도해 주세요.</string>
+    <string name="update_err_notfound">릴리즈를 찾지 못했습니다.</string>
+    <string name="update_err_http">확인하지 못했습니다 (HTTP %1$d).</string>
+    <string name="update_err_parse">릴리즈 정보를 읽지 못했습니다.</string>
+    <string name="update_no_apk">이 릴리즈에는 APK 파일이 없습니다.</string>
+    <string name="update_check_now">지금 확인</string>
+    <string name="update_install">업데이트</string>
+    <string name="update_open_page">릴리즈 페이지 열기</string>
+    <string name="update_page_unavailable">페이지를 열 브라우저가 없습니다</string>
+    <string name="update_auto_title">새 버전 자동 확인</string>
+    <string name="update_auto_desc">이 화면을 열 때(최대 6시간에 한 번)와 최근 앱 패널을 열 때(최대 하루에 한 번) GitHub 에 새 버전을 묻습니다. 끄면 이 앱은 스스로 인터넷에 접속하지 않습니다.</string>
+    <string name="update_permission_hint">다음 화면에서 홈 익스텐션의 앱 설치를 허용한 뒤 돌아와 주세요.</string>
+    <string name="update_res_success">%1$s 로 업데이트했습니다.</string>
+    <string name="update_res_aborted">설치를 취소했습니다.</string>
+    <string name="update_res_older">설치하지 못했습니다: 받은 판이 지금 설치된 판보다 낮은 버전입니다.</string>
+    <string name="update_res_same">설치하지 못했습니다: 받은 판이 지금 설치된 판과 같은 버전입니다.</string>
+    <string name="update_res_signature">설치하지 못했습니다: 받은 파일의 서명 키가 지금 앱과 다릅니다. 바꾸려면 먼저 앱을 지워야 합니다.</string>
+    <string name="update_res_incompatible">설치하지 못했습니다: 지금 설치된 앱과 맞지 않습니다(서명 키가 다르거나 더 낮은 버전).</string>
+    <string name="update_res_wrong_package">설치하지 못했습니다: 받은 파일이 홈 익스텐션이 아닙니다.</string>
+    <string name="update_res_bad_file">설치하지 못했습니다: 받은 파일이 손상됐거나 덜 받아졌습니다.</string>
+    <string name="update_res_download">내려받지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
+    <string name="update_res_storage">설치하지 못했습니다: 저장 공간이 부족합니다.</string>
+    <string name="update_res_blocked">설치하지 못했습니다: 안드로이드가 설치를 막았습니다.</string>
+    <string name="update_res_no_permission">설치하지 못했습니다: 홈 익스텐션의 \'알 수 없는 앱 설치\' 허용이 꺼져 있습니다. 허용한 뒤 업데이트를 다시 눌러 주세요.</string>
+    <string name="update_res_failed">설치하지 못했습니다 (%1$s).</string>
 </resources>

@@ -56,6 +56,11 @@ final class RecentsPanel {
     TextView rotButton;
     /** 1.23: 맨 위 줄의 시계·와이파이·배터리 */
     PanelStatusBar status;
+    /** 1.24: 가운데 '위아래 바꾸기' 카드 */
+    LinearLayout swapCard;
+    ImageView swapTopIcon, swapBottomIcon, swapButton;
+    TextView swapTopName, swapBottomName;
+    ScreenSwap.State swapState;
     /** 1.20: 볼륨 동기화 켬/끔 버튼 (1.21: 단독 앱 Duo Vol Sync 의 리모컨) */
     TextView vsButton;
     TextView btnRecentsTop, btnFocusTop;
@@ -180,6 +185,7 @@ final class RecentsPanel {
         if (showing) {
             updateButtons();
             if (status != null) status.refresh();
+            updateSwap();
             rebuild();
             svc.L("recents panel refreshed d" + displayId + " (" + why + ")");
             return;
@@ -188,6 +194,7 @@ final class RecentsPanel {
         shownRotation = rotation();
         // 1.23: 미리 그려 둔 상태 줄 값을 보이기 직전에 한 번 맞추고, 보이는 동안만 실시간 갱신을 건다.
         if (status != null) { status.refresh(); status.startLive(); }
+        updateSwap();   // 1.24: 맞바꾸기 카드도 보이기 직전에 지금 두 화면 앱으로
         setActive(true);
         updateButtons();
         // 대기 중에 미리 만들어 둔 목록을 그대로 쓴다. 띄울 때 아이콘을 새로 만들면 첫 프레임이 늦어
@@ -199,6 +206,9 @@ final class RecentsPanel {
         }
         animateIn();
         svc.applyStrip(displayId);   // 패널이 열려 있는 동안 알약 숨김
+        // 1.24 업데이트 자동 확인(켜져 있고 24시간 지났을 때만). 슬라이드 인이 끝난 뒤에, 통신은 백그라운드 스레드.
+        svc.handler.removeCallbacks(autoUpdateCheck);
+        svc.handler.postDelayed(autoUpdateCheck, IN_MS + 100);
         svc.L("recents panel shown d" + displayId + " (" + why + ") items=" + svc.recentPkgs.size()
                 + (wasClosing ? " (was closing)" : ""));
     }
@@ -240,6 +250,7 @@ final class RecentsPanel {
         vsButton = pillButton(ctx.getString(R.string.panel_volume_sync), v -> svc.volRemote.toggle(this::updateButtons));
         btnRecentsTop = recentsTop;
         btnFocusTop = focusTop;
+        if (SwipeHomeService.PANEL_SIDE_LAYOUT) swapCard = makeSwapCard();
 
         if (SwipeHomeService.PANEL_SIDE_LAYOUT) {
             // 1.14 좌우 배치: 제목은 가운데 위에 작게, 항목·버튼은 rebuild 에서 좌우 가장자리에 놓는다.
@@ -249,6 +260,7 @@ final class RecentsPanel {
             col.setPadding(0, dp(10), 0, 0);
             // 1.23: 제목 줄 양옆에 시계(왼쪽), 와이파이·배터리(오른쪽). 여백은 좌우 칸과 같은 EDGE_DP + 칸 안쪽 여백.
             status = new PanelStatusBar(svc, ctx, svc.handler);
+            status.onUpdate = this::openUpdate;
             col.addView(status.build(title, dp(EDGE_DP + 6)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             side = new FrameLayout(ctx);
             col.addView(side, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -257,6 +269,7 @@ final class RecentsPanel {
         // 위쪽 줄: 제목
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         status = new PanelStatusBar(svc, ctx, svc.handler);
+        status.onUpdate = this::openUpdate;
         col.addView(status.build(title, 0), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 기능 버튼 줄
@@ -398,6 +411,8 @@ final class RecentsPanel {
         if (status != null) status.stopLive();
         status = null;
         rotButton = null;
+        swapCard = null;
+        swapButton = null;
         vsButton = null;
         firstItem = null;
         svc.L("recents panel removed d" + displayId + " (" + why + ")");
@@ -596,9 +611,12 @@ final class RecentsPanel {
             empty.setTextColor(0xFFBDBDBD);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            elp.gravity = Gravity.CENTER;
+            // 1.24: 가운데에는 맞바꾸기 카드가 오므로 빈 목록 안내는 위쪽 가운데에
+            elp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+            elp.topMargin = dp(8);
             side.addView(empty, elp);
         }
+        placeSwapCard(W, H, edge + cols * cw, W - edge - cols * cw);
         // 버튼: 아래 좌우 모서리
         addSideButton(btnFocusTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(4));
         addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(8) + bh);
@@ -617,9 +635,141 @@ final class RecentsPanel {
         side.addView(b, lp);
     }
 
+    // ---- 1.24 화면 맞바꾸기 카드: 실제 화면 배치처럼 세로로 [위 화면 앱] [교환 버튼] [아래 화면 앱]. 글자 버튼·설명 문구 없음.
+
+    static final int SWAP_MAX_W_DP = 200, SWAP_MIN_W_DP = 120, SWAP_BTN_DP = 56;
+
+    /** 카드 자체는 포커스 대상이 아니고 교환 버튼만 포커스를 받는다(좌우 앱 칸 사이에서 D패드로 닿는다). */
+    LinearLayout makeSwapCard() {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(8), dp(8), dp(8), dp(8));
+        card.setClickable(true);   // 카드 안 빈 곳을 눌러도 패널이 닫히지 않게
+        card.setFocusable(View.NOT_FOCUSABLE);
+
+        LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        card.addView(swapApp(true), wrap);
+
+        swapButton = new ImageView(ctx);
+        swapButton.setImageResource(R.drawable.ic_swap);
+        swapButton.setScaleType(ImageView.ScaleType.CENTER);
+        swapButton.setBackground(focusBg(0x33FFFFFF, SWAP_BTN_DP / 2f));
+        swapButton.setContentDescription(ctx.getString(R.string.panel_swap));
+        swapButton.setFocusable(true);
+        swapButton.setClickable(true);
+        swapButton.setOnClickListener(v -> {
+            if (swapState == null || !swapState.enabled()) return;
+            // 반 바퀴 도는 짧은 움직임. 맞바꾸기와 패널 닫힘은 기다리지 않고 바로 시작한다.
+            v.animate().cancel();
+            v.setRotation(0f);
+            v.animate().rotation(180f).setDuration(OUT_MS).start();
+            hide("button swap");
+            svc.screenSwap.swap("panel");
+        });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(SWAP_BTN_DP), dp(SWAP_BTN_DP));
+        blp.gravity = Gravity.CENTER_HORIZONTAL;
+        blp.topMargin = dp(10);
+        blp.bottomMargin = dp(10);
+        card.addView(swapButton, blp);
+
+        card.addView(swapApp(false), new LinearLayout.LayoutParams(wrap));
+        return card;
+    }
+
+    /** 앱 아이콘(좌우 앱 칸과 같은 56dp) + 그 아래 작은 이름 한 줄. */
+    LinearLayout swapApp(boolean top) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView iv = new ImageView(ctx);
+        box.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView name = new TextView(ctx);
+        name.setTextColor(Color.WHITE);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER_HORIZONTAL);
+        name.setPadding(0, dp(6), 0, 0);
+        box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (top) { swapTopIcon = iv; swapTopName = name; swapTopBox = box; }
+        else { swapBottomIcon = iv; swapBottomName = name; swapBottomBox = box; }
+        return box;
+    }
+
+    LinearLayout swapTopBox, swapBottomBox;
+
+    /** 지금 두 화면 앱으로 카드 값을 맞춘다(보이기 직전, 그리고 열려 있는 동안 창이 바뀔 때). */
+    void updateSwap() {
+        if (swapCard == null) return;
+        swapState = svc.screenSwap.state();
+        fillSwapApp(swapTopIcon, swapTopName, swapState.top, swapState.topHome);
+        fillSwapApp(swapBottomIcon, swapBottomName, swapState.bottom, swapState.bottomHome);
+        // 비활성(둘 다 홈, 두 화면을 함께 쓰는 앱)은 글자 없이 흐리게만.
+        boolean en = swapState.enabled();
+        swapButton.setEnabled(en);
+        swapButton.setFocusable(en);
+        swapButton.setRotation(0f);
+        float a = en ? 1f : 0.35f;
+        swapButton.setAlpha(a);
+        swapTopBox.setAlpha(a);
+        swapBottomBox.setAlpha(a);
+    }
+
+    void fillSwapApp(ImageView iv, TextView name, String pkg, boolean isHome) {
+        if (isHome) {
+            iv.setImageResource(R.drawable.ic_swap_home);
+            name.setText(ctx.getString(R.string.swap_home));
+            return;
+        }
+        PackageManager pm = ctx.getPackageManager();
+        Drawable icon = null;
+        CharSequence label = pkg;
+        try {
+            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            icon = iconCache.get(pkg);
+            if (icon == null) { icon = pm.getApplicationIcon(ai); iconCache.put(pkg, icon); }
+            label = pm.getApplicationLabel(ai);
+        } catch (PackageManager.NameNotFoundException ignored) { }
+        iv.setImageDrawable(icon);
+        name.setText(label);
+    }
+
+    /** 좌우 앱 칸 사이 가운데(leftEnd..rightStart)에 카드를 놓는다. 자리가 모자라면 숨긴다. */
+    void placeSwapCard(int W, int H, int leftEnd, int rightStart) {
+        if (swapCard == null) return;
+        if (swapCard.getParent() != null) ((ViewGroup) swapCard.getParent()).removeView(swapCard);
+        int mid = rightStart - leftEnd;
+        int cardW = Math.min(mid - dp(16), dp(SWAP_MAX_W_DP));
+        if (cardW < dp(SWAP_MIN_W_DP)) { swapCard.setVisibility(View.GONE); swapPlaced = "hidden (narrow " + mid + "px)"; return; }
+        swapCard.setVisibility(View.VISIBLE);
+        swapCard.measure(View.MeasureSpec.makeMeasureSpec(cardW, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int h = swapCard.getMeasuredHeight();
+        if (h > H - dp(8)) { swapCard.setVisibility(View.GONE); swapPlaced = "hidden (short " + H + "px)"; return; }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = leftEnd + (mid - cardW) / 2;
+        lp.topMargin = Math.max(0, (H - h) / 2);
+        side.addView(swapCard, lp);
+        swapPlaced = lp.leftMargin + "," + lp.topMargin + " " + cardW + "x" + h;
+    }
+
+    /** dump 용: 카드 자리 */
+    String swapPlaced = "-";
+
     static float dist(float x, float y, float x0, float y0) {
         float dx = x - x0, dy = y - y0;
         return dx * dx + dy * dy;
+    }
+
+    final Runnable autoUpdateCheck = this::autoUpdateCheck;
+
+    void autoUpdateCheck() { Updater.autoCheck(ctx, Updater.AUTO_PANEL_MS, "panel"); }
+
+    /** 상태 줄의 "새 버전" 표시: 패널을 닫고 이 화면에 설정 화면을 열어 업데이트 항목을 보인다. */
+    void openUpdate() {
+        hide("update badge");
+        svc.openSettingsUpdate(displayId, "update");
     }
 
     /** 그 앱을 이 화면에 연다. 위 화면에서 돌던 태스크면 이 화면으로 옮겨 온다. */

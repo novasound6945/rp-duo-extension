@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 화면 맞바꾸기 카드: 그 화면이 홈일 때 앱 아이콘 자리에 그리는 집 모양 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <path android:fillColor="#33FFFFFF"
+        android:pathData="M14,2h28a12,12 0 0,1 12,12v28a12,12 0 0,1 -12,12h-28a12,12 0 0,1 -12,-12v-28a12,12 0 0,1 12,-12z" />
+    <path android:strokeColor="#FFE0E0E0" android:strokeWidth="2.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M15,27L28,16L41,27 M19,24v14h18v-14 M25,38v-8h6v8" />
+</vector>

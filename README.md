@@ -10,20 +10,41 @@
 
 ## 한국어
 
+### 한눈에 보기
+Retroid Pocket Duo 의 아래 화면을 위 화면처럼 쓰게 해 주는 앱입니다. 아래 화면에 홈 제스처와 최근 앱 패널을 붙이고,
+두 화면을 같이 쓸 때 불편한 점(회전, 앱 옮기기 등)을 메웁니다.
+
+<img src="docs/panel.png" alt="아래 화면 최근 앱 패널" width="360"> <img src="docs/settings.png" alt="설정 화면" width="300">
+
+- **아래 화면 제스처**: 맨 아래를 짧게 쓸어올리면 홈, 길게 쓸어올리거나 쓸고 멈추면 최근 앱.
+- **아래 화면 최근 앱 패널**: 최근에 쓴 앱을 아래 화면에서 바로 엽니다. 게임패드로도 조작합니다.
+- **화면 맞바꾸기**: 패널 가운데 ⇅ 버튼으로 위·아래 화면의 앱 자리를 바꿉니다.
+- **회전 모드**: 자동 / 강제 가로 / 강제 세로를 패널 버튼·빠른 설정 타일·설정 화면에서 바꿉니다.
+- **시계·와이파이·배터리**: 패널 맨 위에 보여 줍니다.
+- **앱 안에서 업데이트**: GitHub 릴리즈에 새 버전이 있으면 패널 맨 위에 "새 버전"이 뜨고, 설정 화면에서 받아 설치합니다(아래 '업데이트').
+
+**설치 3단계**
+1. [릴리즈](https://github.com/novasound6945/rp-duo-extension/releases)에서 APK 를 받습니다.
+2. 기기에서 APK 를 열어 설치합니다.
+3. 앱 서랍의 **홈 익스텐션** 을 열고 **접근성 설정 열기** → 홈 익스텐션을 켭니다(스위치가 회색이면 아래 '설치' 참고).
+
+아래는 자세한 설명입니다.
+
 ### 무엇을 하나요
 Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제스처를 붙이고, 두 화면을 같이 쓸 때 불편한 점 몇 가지를 메우는
 접근성 서비스 앱입니다. 기능마다 설정 화면에서 따로 켜고 끕니다.
 
-- **제스처 띠와 홈 핸들**: 아래 화면 맨 아래에 얇은 띠와 흰 핸들을 붙입니다. 띠에서 위로 쓸어올리고 떼면 아래 화면 홈,
-  쓸어올린 채 잠깐 멈추면 최근 앱이 뜹니다. 아래 화면이 이미 홈이면 빠르게 쓸어도 최근 앱이 뜹니다.
+- **제스처 띠와 홈 핸들**: 아래 화면 맨 아래에 얇은 띠와 흰 핸들을 붙입니다. 띠에서 짧게 쓸어올리고 떼면 아래 화면 홈,
+  길게 쓸어올리거나 쓸어올린 채 잠깐 멈추면 최근 앱이 뜹니다. 아래 화면이 이미 홈이면 짧게 쓸어도 최근 앱이 뜹니다.
   띠를 짧게 탭하면 그 탭은 아래 앱에 그대로 전달됩니다.
 - **아래 화면 최근 앱 패널**: 시스템 최근 앱 화면은 위 화면에만 나옵니다. 그래서 이 앱이 기록한 최근 앱 목록을 아래 화면에 직접 그립니다.
   항목을 누르면 그 앱을 아래 화면에서 엽니다(위 화면에서 돌던 앱도 아래로 옮겨 옵니다). 끄면 위 화면에 시스템 최근 앱이 뜹니다.
 - **두 화면 회전 통일**: 아래 화면이 위 화면의 회전을 따라가고, 위 화면은 전체 화면 앱이 아니면 홈을 포함해 기기 방향을 따라 돕니다.
-- **굳은 띠 자동 지우기**: 위 화면 아래쪽에 반투명 띠가 계속 남는 펌웨어 문제를 이 앱이 직접 풉니다. 런처의 "띠 지우기" 아이콘으로 손으로도 풉니다.
+- **굳은 띠 자동 지우기**: 위 화면 아래쪽에 반투명 띠가 계속 남는 펌웨어 문제를 이 앱이 자동으로 풉니다.
 - **아래 화면 PIP 닫기 버튼**: 이 펌웨어에서는 아래 화면의 PIP 창을 눌러도 메뉴가 뜨지 않아 닫을 수 없습니다. PIP 창 모서리에 ✕ 버튼을 붙입니다.
 - **회전 모드**: 자동 / 강제 가로 / 강제 세로. 빠른 설정 타일·패널 버튼·설정 화면에서 바꿉니다. 강제 모드는 두 화면을 그 방향으로 고정합니다.
-- **최근 앱 패널 상태 줄**: 패널 맨 위에 시계, 와이파이, 배터리(충전 중이면 번개)를 보여 줍니다.
+- **최근 앱 패널 상태 줄**: 패널 맨 위에 시계, 와이파이, 배터리(충전기가 꽂혀 있으면 번개)를 보여 줍니다.
+- **화면 맞바꾸기**: 패널 가운데 버튼으로 위 화면 앱과 아래 화면 앱의 자리를 바꿉니다.
 - **Duo 배경화면**: 가로·세로 어느 방향에서도 그림이 가운데 오도록 직접 그리는 라이브 배경화면(아래 '배경화면' 참고).
 
 ### 확인한 기기
@@ -55,17 +76,17 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
    | 제스처 띠와 홈 핸들 | 켜짐 |
    | 아래 화면 최근 앱 패널 | 켜짐 |
    | 두 화면 회전 통일 | 꺼짐 |
-   | 굳은 띠 자동 지우기 | 꺼짐 |
+   | 굳은 띠 자동 지우기 | 켜짐 |
    | PIP 닫기 버튼 | 꺼짐 |
 
    이전 판을 쓰던 기기(설정 값이 남아 있는 경우)는 업데이트 뒤에도 다섯 개가 모두 켜진 채로 유지됩니다.
    새로 설치했을 때의 기본값은 기기에서 직접 확인하지 않았습니다(코드와 아래 `defaults` 출력으로만 확인).
 3. **회전 모드** (자동 / 강제 가로 / 강제 세로). 빠른 설정 타일·패널 버튼과 같은 상태이고, 다른 곳에서 바꾸면 이 화면도 따라 바뀝니다.
 4. **Duo 배경화면 설정** 버튼: 이 앱의 라이브 배경화면 미리보기를 엽니다. 미리보기에서 배경화면으로 설정합니다.
-5. 버전.
+5. **업데이트**: 지금 버전, 새 버전 확인 결과, **지금 확인**·**업데이트**·**릴리즈 페이지 열기** 버튼, **새 버전 자동 확인** 스위치(아래 '업데이트').
 
 "두 화면 회전 통일"을 끄면 이 앱은 화면 방향을 요구하지 않습니다(위·아래 모두 기기 기본 동작). 회전 모드가 강제 가로·강제 세로인
-동안은 이 스위치와 상관없이 두 화면이 그 방향으로 맞춰집니다. "굳은 띠 자동 지우기"를 꺼도 "띠 지우기" 아이콘은 동작합니다.
+동안은 이 스위치와 상관없이 두 화면이 그 방향으로 맞춰집니다.
 
 **회전 모드**
 - **자동**: 기기 방향을 따릅니다("두 화면 회전 통일" 스위치에 따라 동작).
@@ -80,8 +101,9 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 
 | 동작 | 결과 |
 |---|---|
-| 위로 쓸어올리고 바로 뗌 | 아래 화면 홈 |
-| 위로 쓸어올린 채 잠깐 멈춤 | 최근 앱 (패널이 켜져 있으면 아래 화면 패널, 꺼져 있으면 위 화면 시스템 최근 앱) |
+| 짧게 쓸어올리고 뗌 | 아래 화면 홈 |
+| 길게 쓸어올림(약 180dp 이상) | 최근 앱 (패널이 켜져 있으면 아래 화면 패널, 꺼져 있으면 위 화면 시스템 최근 앱). 손을 떼기 전에 뜹니다 |
+| 쓸어올린 채 잠깐 멈춤(약 0.12초) | 최근 앱 |
 | 아래 화면이 홈일 때 쓸어올림 | 최근 앱 |
 | 짧게 탭 | 아래 앱에 그대로 전달 |
 
@@ -93,13 +115,18 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 - 게임패드: D패드로 이동, A 로 누르기, B 로 닫기.
 - 맨 위 줄: 가운데 "최근 앱" 제목, 왼쪽 시계(기기의 12/24시간 설정을 따름), 오른쪽 와이파이(연결 안 되면 흐리게 + 사선)와 배터리
   잔량(충전기가 꽂혀 있으면 번개). 와이파이 이름(SSID)은 위치 권한이 필요해 보여 주지 않습니다.
+  새 버전이 확인돼 있으면 시계 옆에 초록색 **새 버전** 표시가 붙고, 누르면 패널이 닫히며 아래 화면에 설정 화면의 업데이트 항목이 열립니다
+  (터치로만 누를 수 있고 게임패드 이동에는 끼지 않습니다).
 - 버튼: **위 화면 최근 앱**(위 화면에 시스템 최근 앱을 띄우고 게임패드 입력을 위 화면으로), **포커스 위로**(게임패드 입력을 위 화면으로),
   **회전: 자동/강제 가로/강제 세로**(누를 때마다 다음 모드), **볼륨 동기화: 켜짐/꺼짐**(Duo Vol Sync 가 설치되어 있을 때만, 아래 부록 참고).
+- **화면 맞바꾸기** (가운데): 위 화면 앱 아이콘, 교환 버튼(⇅), 아래 화면 앱 아이콘이 실제 화면처럼 세로로 놓입니다. 교환 버튼을 누르면
+  위 화면 앱은 아래로, 아래 화면 앱은 위로 옮기고 패널을 닫습니다. 한쪽이 홈이면 앱만 반대쪽으로 옮기고 앱이 있던 화면은 홈으로 갑니다.
+  둘 다 홈이거나, 같은 앱이 두 화면을 함께 쓰는 중이면(아래 화면에 그 앱의 창이 떠 있는 듀얼 화면 게임 등) 버튼이 흐리게 바뀌고
+  눌리지 않습니다. 게임패드로도 버튼에 갈 수 있습니다. 맞바꾼 뒤 게임패드·키 입력은, 두 앱을 바꾼 경우 위 화면으로, 한쪽이 홈이었던
+  경우 앱을 옮겨 간 화면으로 갑니다(기기에서 확인).
 
 **빠른 설정 타일 "회전 모드"**: 빠른 설정 편집에서 타일을 추가합니다(1.22 까지 "강제 세로"로 추가해 둔 타일은 그대로 "회전 모드"가 됩니다).
 누를 때마다 자동 → 강제 가로 → 강제 세로 → 자동으로 바뀌고, 타일 아래 줄에 지금 모드가 나옵니다. 상태는 저장되어 서비스가 다시 시작돼도 유지됩니다.
-
-**런처 아이콘 "띠 지우기"**: 위 화면 아래쪽에 굳은 반투명 띠를 한 번 지웁니다(화면 없이 바로 끝납니다).
 
 **adb 로 상태 보기** (이 기기는 logcat 으로 앱 로그가 거의 보이지 않아 상태를 dumpsys 로 읽습니다)
 ```
@@ -110,8 +137,10 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService heal
 adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel show
 ```
 첫 줄은 상태(`features ...` 줄에 스위치 다섯 개)와 최근 기록, `defaults` 는 새 설치 기본값 표, `set <키> on|off` 는 스위치 변경
-(`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`), `heal` 은 띠 지우기 한 번,
+(`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`), `heal` 은 굳은 띠 지우기 한 번(시험용), `handlefix` 는 아래 '회전 뒤 남는 시스템 핸들' 정리 한 번(시험용),
 `panel show|hide` 는 아래 화면 패널 열기/닫기, `rotmode auto|landscape|portrait|next` 는 회전 모드 변경입니다.
+`update check|status|install|clear` 는 업데이트 시험용입니다(`update check tag <태그>` 는 그 태그의 릴리즈로 확인, `update force` 는 확인한 릴리즈를
+버전과 상관없이 새 버전으로 취급).
 
 ### 배경화면
 기본 정지 배경은 위 화면을 세로로 돌리면 그림을 옆으로 밀어 보여 줘서 가운데 그림이 잘립니다. Duo 배경화면은 화면 크기·방향이 바뀔 때마다
@@ -125,19 +154,56 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
   - `./build.sh` 가 `res-local/` 을 함께 넣어 APK 를 만듭니다(아래 '빌드' 참고).
 - 적용: 설정 화면의 **Duo 배경화면 설정** → 미리보기에서 배경화면으로 설정. 되돌리려면 설정 > 배경화면에서 다른 배경을 고릅니다.
 
+### 업데이트
+이 앱은 GitHub 릴리즈(https://github.com/novasound6945/rp-duo-extension/releases)에서 새 버전을 확인하고 앱 안에서 설치할 수 있습니다.
+
+- **확인**: 설정 화면의 **지금 확인** 을 누르거나, **새 버전 자동 확인** 이 켜져 있으면(기본 켜짐) 설정 화면을 열 때(최대 6시간에 한 번),
+  최근 앱 패널을 열 때(최대 하루에 한 번) 저절로 확인합니다. 패널을 여는 동작은 기다리지 않습니다(확인은 뒤에서 합니다).
+  실패하면(인터넷 없음, GitHub 요청 한도 등) 설정 화면에 그 사유만 보여 주고 끝납니다.
+- **새 버전이 있으면**: 설정 화면에 "새 버전 X 가 있습니다"와 릴리즈 설명 앞부분, **업데이트** 버튼이 나오고, 패널 맨 위에 **새 버전** 표시가 뜹니다.
+- **업데이트**: 누르면 APK 를 받아(진행률 표시) 이 앱이 맞는지(패키지 이름, 버전, 서명 키) 확인한 뒤 안드로이드 설치 화면으로 넘깁니다.
+  - 처음에는 안드로이드가 이 앱의 **알 수 없는 앱 설치** 허용을 묻습니다. 허용하고 돌아오면 이어서 진행합니다.
+  - **마지막 설치 확인은 안드로이드가 묻습니다**("이 앱을 업데이트하시겠습니까?"). 이 앱이 대신 누르지 않습니다.
+  - 설치에 실패하면(취소, 서명 키가 다름, 더 낮은 버전 등) 설정 화면에 사유가 나옵니다. 받은 파일은 설치에 넘긴 뒤 바로 지웁니다.
+- **끄는 법**: 설정 화면의 **새 버전 자동 확인** 을 끕니다. 끄면 이 앱은 사용자가 **지금 확인**·**업데이트** 를 누를 때 말고는 인터넷에 접속하지 않습니다.
+- 서명 키가 다른 APK(직접 빌드한 판 등)는 덮어 설치되지 않습니다. 그때는 앱을 지우고 새로 설치해야 합니다.
+- 확인한 것: 새 버전 확인, 패널 표시, '알 수 없는 앱 설치' 허용 흐름, 내려받기와 크기 확인, 설치 화면까지(낮은 버전으로 시험해 설치가 거부되고 그 사유가
+  보이는 것). **실제로 새 버전으로 업데이트되는 경우는 아직 확인하지 않았습니다.** 두 번째 업데이트부터 확인 없이 설치되는지도 확인하지 않았습니다
+  (안드로이드 조건에 따라 매번 물을 수 있습니다).
+
+### 권한
+- **인터넷**(`INTERNET`): GitHub 에 새 버전을 묻고(`api.github.com`) APK 를 받는 데만 씁니다. 그 밖의 통신은 없고, 사용 기록이나 기기 정보를
+  보내거나 모으지 않습니다. GitHub 에 보내는 것은 일반적인 HTTPS 요청(앱 이름 "HomeExtension" 이 든 User-Agent)뿐입니다.
+- **앱 설치 요청**(`REQUEST_INSTALL_PACKAGES`): 받은 새 버전 APK 를 설치 화면에 넘기는 데만 씁니다. 사용자가 '알 수 없는 앱 설치'를 허용해야 동작합니다.
+- **확인 없이 업데이트**(`UPDATE_PACKAGES_WITHOUT_USER_ACTION`): 안드로이드 조건이 맞을 때 이 앱이 설치한 판을 다시 업데이트하면서 확인 화면을 줄이려는
+  권한입니다. 조건이 안 맞으면 안드로이드가 그대로 묻습니다.
+- **네트워크 상태**(`ACCESS_NETWORK_STATE`): 패널 상태 줄의 와이파이 연결 여부 표시용입니다(와이파이 이름은 읽지 않음).
+- 기기의 앱 정보에 **알림** 권한이 보일 수 있지만 이 앱의 매니페스트에는 없습니다(안드로이드가 예전 대상 버전 앱에 붙이는 항목). 이 앱은 알림을 보내지 않습니다.
+
 ### 알려진 한계
 - Retroid Pocket Duo 한 대, 위 펌웨어에서만 확인했습니다.
 - **아래 화면 PIP**: 펌웨어가 아래 화면 PIP 창의 터치를 처리하지 않습니다(눌러도 메뉴가 뜨지 않음). ✕ 버튼으로 닫으면 그 앱은
   뒤로 가서 멈춥니다(종료되지는 않음).
 - **아래 화면 '반대 가로'**: 아래 화면은 180도 돌아간 가로가 되지 않습니다. 이 방향을 요구해도 펌웨어가 기본 가로로 둡니다.
 - **레트로이드 '강제 가로'**: 켜져 있는 동안 아래 화면 방향이 고정되어, 회전 통일·회전 모드로 아래 화면을 돌릴 수 없습니다.
+- **회전 뒤 남는 시스템 핸들**: 위 화면 핸들에서 앱 빠른 전환이 시작됐다 취소되면, 런처가 그때의 방향을 기억한 채로 남아 화면이 돈 뒤
+  예전 방향 자리(왼쪽 가장자리 등)에 시스템 핸들이 하나 더 그려질 수 있습니다(위·아래 화면 모두). 이 앱이 만드는 것이 아니고 런처 동작입니다.
+  이 상태는 앱에서 알아낼 수 없어서, 이 앱은 회전 모드를 바꿀 때 위 화면에 잠깐 투명 화면을 띄우고 홈으로 쓸어 올리는 정리를 합니다
+  (위 화면이 홈 화면이면 바로, 앱이 떠 있으면 위 화면이 홈 화면으로 돌아왔을 때 한 번. 최근 앱 화면을 보는 동안에는 하지 않습니다). 정리는 0.6~0.7초쯤 걸리고, 그동안 위 화면이 투명 화면 위에서
+  홈으로 넘어가는 모습이 잠깐 보입니다. 위 화면에 앱이 떠 있는 동안은 핸들이 남아 있을 수 있고, 홈 버튼만으로는 풀리지 않습니다(기기에서 확인).
+  핸들을 보이게 만드는 쪽으로 이 앱이 아는 것은 이 경우뿐이며, 그 상태는 이 앱이 볼 수 있는 창 목록에 나타나지 않습니다.
 - **굳은 띠 지우기**: 한 번에 0.65초쯤 걸립니다. 그동안 위 화면 홈 핸들이 잠깐 사라졌다 나타나고, 위 화면 키 입력(게임패드 포함)은
   이 앱의 임시 창으로 갑니다.
 - **자동 지우기 조건**: 전체 화면 앱을 나와 다른 앱이나 홈이 앞에 왔을 때만 자동으로 합니다. 같은 앱 안에서 굳은 경우, 내비 바만 숨기는 앱에서
-  굳은 경우는 자동으로 풀지 않으니 "띠 지우기" 아이콘을 씁니다.
+  굳은 경우는 자동으로 풀지 않습니다(다른 앱이나 홈으로 나갔다 오면 풉니다).
 - **회전 통일**: 위 화면 전체 화면 앱(게임, 전체 화면 영상)에서는 방향 요구를 풀어 앱이 정한 방향을 따릅니다. 이때 회전이 가로↔세로로 왕복하는 앱
   (확인한 예: YouTube)은 기억해 두고 전체 화면에서도 계속 기기 방향을 따르게 합니다. 시스템 자동 회전이 꺼져 있으면 위 화면 방향은 요구하지 않습니다.
 - **최근 앱 패널**: 서비스가 켜져 있는 동안 화면 앞에 나온 앱만 기록합니다(최대 24개). 화면에 들어가는 칸 수까지만 보이고, 앱을 종료하는 기능은 없습니다.
+- **화면 맞바꾸기**: 앱을 그 앱의 실행 아이콘과 같은 방법으로 반대 화면에 다시 여는 방식입니다. 확인한 앱(설정, 시계, Chrome)은 프로세스와 화면이 그대로
+  옮겨졌고 다시 시작하지 않았습니다. 다만 앱 아이콘이 아닌 다른 경로로 열린 화면(다른 앱의 링크로 연 화면 등)은 옮길 때 그 앱의 첫 화면이 하나 더
+  열릴 수 있습니다(기기에서 확인). 그 밖의 앱은 확인하지 않았습니다.
+- **강제 세로 + 레트로이드 '강제 가로'**: 회전 모드가 강제 세로인 채로 레트로이드 '강제 가로'를 켜면 위 화면은 세로, 아래 화면은 가로가
+  될 수 있습니다. 레트로이드 '강제 가로'는 꺼 두고 이 앱의 회전 모드를 쓰세요.
 - **전체 화면 판정**: 아래 화면 앱이 같은 창 안에서 전체 화면으로 바뀌는 경우(영상 앱의 전체 화면 버튼 등)는 2초마다 다시 읽어서,
   핸들이 숨는 데 최대 2초쯤 늦을 수 있습니다.
 
@@ -149,7 +215,7 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
 - **두 APK 가 같은 키로 서명돼야 볼륨 버튼이 동작합니다.** 키가 다르면 버튼만 숨고, 설치가 막히지는 않습니다
   (Duo Vol Sync 가 실행 중에 호출한 앱의 서명을 검사합니다). 직접 빌드한다면 두 앱의 `build.sh` 에 같은
   `KEYSTORE` / `KEY_ALIAS` / `KEY_PASS` 를 줍니다.
-- Duo Vol Sync 가 없거나 서명이 다를 때 버튼이 숨는 것은 코드로만 확인했습니다.
+- Duo Vol Sync 를 사용 중지해 앱을 찾을 수 없는 상태에서 버튼이 숨는 것은 기기에서 확인했고, 서명이 다른 경우는 코드로만 확인했습니다.
 
 ### 빌드
 Gradle 없이 Android SDK 의 build-tools 와 JDK 만 씁니다.
@@ -175,25 +241,51 @@ MIT 라이선스입니다. 자유롭게 쓰고, 고치고, 다시 배포해도 �
 
 ## English
 
+### At a glance
+An app that makes the lower screen of the Retroid Pocket Duo work like the top screen. It adds a home gesture and a recent apps panel to
+the lower screen, and smooths over a few rough edges of using both screens (rotation, moving apps between screens).
+
+<img src="docs/panel.png" alt="Recent apps panel on the lower screen" width="360"> <img src="docs/settings.png" alt="Settings screen" width="300">
+
+(The screenshots show the Korean interface; on an English device the text is in English.)
+
+- **Lower-screen gestures**: a short swipe up from the bottom goes home; a long swipe or swipe-and-hold opens recent apps.
+- **Recent apps panel on the lower screen**: open recently used apps right on the lower screen. Works with the gamepad too.
+- **Swap screens**: the ⇅ button in the middle of the panel swaps the top and lower screen apps.
+- **Rotation mode**: Auto / Landscape / Portrait from the panel button, a quick settings tile or the settings screen.
+- **Clock, Wi-Fi and battery** at the top of the panel.
+- **In-app updates**: when GitHub Releases has a newer version, the panel shows "Update" at the top and the settings screen downloads and
+  installs it (see Updates below).
+
+**Install in three steps**
+1. Download the APK from [Releases](https://github.com/novasound6945/rp-duo-extension/releases).
+2. Open the APK on the device to install it.
+3. Open **Home Extension** from the app drawer, tap **Open accessibility settings** and turn Home Extension on (if the switch is greyed
+   out, see Install below).
+
+Details follow.
+
 ### What it does
 An accessibility service for the Retroid Pocket Duo (dual screen). It adds a top-screen-style home gesture to the lower screen and fills
 a few gaps when using both screens. Each feature can be turned on or off in the settings screen.
 
-- **Gesture bar and home handle**: a thin bar with a white handle at the bottom of the lower screen. Swipe up and let go for the lower
-  screen's home; swipe up and hold for recent apps. If the lower screen is already at home, a quick swipe also opens recent apps.
+- **Gesture bar and home handle**: a thin bar with a white handle at the bottom of the lower screen. A short swipe up goes to the lower
+  screen's home; a long swipe up or swipe-and-hold opens recent apps. If the lower screen is already at home, a short swipe also opens
+  recent apps.
   A short tap on the bar is passed through to the app underneath.
 - **Recent apps panel on the lower screen**: the system recent apps screen only appears on the top screen, so this app draws its own list
   of recently used apps on the lower screen. Tapping an item opens that app on the lower screen (an app running on the top screen is moved
   down). When off, swipe-and-hold opens the system recent apps on the top screen.
 - **Rotate both screens together**: the lower screen follows the top screen's rotation, and the top screen (home included) rotates with the
   device unless a full-screen app is in front.
-- **Clear stuck bar automatically**: fixes a firmware problem where a translucent bar stays at the bottom of the top screen. The launcher
-  icon "Clear bar" does the same by hand.
+- **Clear stuck bar automatically**: fixes a firmware problem where a translucent bar stays at the bottom of the top screen,
+  automatically.
 - **PIP close button on the lower screen**: on this firmware a picture-in-picture window on the lower screen does not react to touch, so it
   cannot be closed. This adds a ✕ button at its corner.
 - **Rotation mode**: Auto / Landscape / Portrait, changed from a quick settings tile, the panel button or the settings screen. The forced
   modes lock both screens to that orientation.
-- **Status row in the recent apps panel**: clock, Wi-Fi and battery (with a bolt while charging) at the top of the panel.
+- **Status row in the recent apps panel**: clock, Wi-Fi and battery (with a bolt while a charger is plugged in) at the top of the panel.
+- **Swap screens**: a button in the middle of the panel swaps the top-screen and lower-screen apps.
 - **Duo wallpaper**: a live wallpaper that keeps its picture centred in landscape and portrait (see Wallpaper below).
 
 ### Tested on
@@ -225,18 +317,18 @@ Open it with the **Home Extension** icon in the app drawer (or the settings entr
    | Gesture bar and home handle | on |
    | Recent apps panel on the lower screen | on |
    | Rotate both screens together | off |
-   | Clear stuck bar automatically | off |
+   | Clear stuck bar automatically | on |
    | PIP close button | off |
 
    A device that used an earlier version (with its settings still present) keeps all five on after the update.
    The new-install defaults were not tested on the device (checked in code and with the `defaults` output below).
 3. **Rotation mode** (Auto / Landscape / Portrait). Same state as the quick settings tile and the panel button; follows changes made elsewhere.
 4. **Set Duo wallpaper**: opens this app's live wallpaper preview, where you set it as wallpaper.
-5. Version.
+5. **Update**: installed version, result of the last check, **Check now** / **Update** / **Open releases page** buttons and the
+   **Check for new versions automatically** switch (see Updates below).
 
 With "Rotate both screens together" off, this app does not request any screen orientation (both screens behave as the device normally does).
-While the rotation mode is Landscape or Portrait, both screens are kept in that orientation regardless of that switch. With "Clear stuck
-bar automatically" off, the "Clear bar" icon still works.
+While the rotation mode is Landscape or Portrait, both screens are kept in that orientation regardless of that switch.
 
 **Rotation mode**
 - **Auto**: follows the device (as set by "Rotate both screens together").
@@ -251,8 +343,9 @@ bar automatically" off, the "Clear bar" icon still works.
 
 | Action | Result |
 |---|---|
-| Swipe up and let go | Lower screen home |
-| Swipe up and hold briefly | Recent apps (lower-screen panel if enabled, otherwise system recents on the top screen) |
+| Short swipe up and let go | Lower screen home |
+| Long swipe up (about 180 dp or more) | Recent apps (lower-screen panel if enabled, otherwise system recents on the top screen), shown before you let go |
+| Swipe up and hold briefly (about 0.12 s) | Recent apps |
 | Swipe up while the lower screen is at home | Recent apps |
 | Short tap | Passed through to the app underneath |
 
@@ -264,16 +357,22 @@ bar automatically" off, the "Clear bar" icon still works.
 - Gamepad: D-pad to move, A to press, B to close.
 - Top row: "Recent apps" title in the middle, the clock on the left (follows the device's 12/24-hour setting), Wi-Fi (dimmed with a slash
   when not connected) and battery level (with a bolt while a charger is plugged in) on the right. The Wi-Fi name (SSID) is not shown
-  because reading it needs location permission.
+  because reading it needs location permission. When a newer version has been found, a green **Update** badge appears next to the clock;
+  tapping it closes the panel and opens the update section of the settings screen on the lower screen (touch only; it is not part of the
+  gamepad navigation).
 - Buttons: **Top screen recents** (system recents on the top screen, gamepad input moved to the top screen), **Focus to top** (move gamepad
   input to the top screen), **Rotation: Auto/Landscape/Portrait** (each press goes to the next mode), **Volume sync: on/off** (only when
   Duo Vol Sync is installed, see the appendix).
+- **Swap screens** (middle): the top-screen app icon, a swap button (⇅) and the lower-screen app icon, stacked like the real screens. The
+  swap button moves the top app to the lower screen and the lower app to the top screen, then closes the panel. If one side is at home,
+  only the app moves and the screen it left goes home. When both are at home, or one app is using both screens (for example a dual-screen
+  game with a window on the lower screen), the button is dimmed and does nothing. The button can be reached with the gamepad too. After a
+  swap, gamepad and key input goes to the top screen when two apps were swapped, and to the screen the app moved to when one side was at
+  home (checked on the device).
 
 **Quick settings tile "Rotation"**: add it from the quick settings editor (a tile added as "Force portrait" in 1.22 or earlier becomes
 "Rotation"). Each press goes Auto → Landscape → Portrait → Auto, and the tile's second line shows the current mode. The state is saved
 and survives a service restart.
-
-**Launcher icon "Clear bar"**: clears the translucent bar stuck at the bottom of the top screen once (no screen is shown).
 
 **Checking state with adb** (on this device app logs hardly show in logcat, so state is read with dumpsys)
 ```
@@ -285,8 +384,10 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
 ```
 The first prints state (the `features ...` line lists the five switches) and recent log lines; `defaults` prints the new-install defaults;
 `set <key> on|off` changes a switch (`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`);
-`heal` clears the bar once; `panel show|hide` opens or closes the lower-screen panel; `rotmode auto|landscape|portrait|next` changes
-the rotation mode.
+`heal` clears the stuck bar once (for testing); `handlefix` clears the leftover system handle once (for testing, see Known limitations);
+`panel show|hide` opens or closes the lower-screen panel; `rotmode auto|landscape|portrait|next` changes
+the rotation mode. `update check|status|install|clear` are for testing updates (`update check tag <tag>` checks that tag's release,
+`update force` treats the checked release as new regardless of its version).
 
 ### Wallpaper
 The stock still wallpaper is shifted sideways when the top screen is in portrait, so its centred picture gets cut off. The Duo wallpaper
@@ -302,23 +403,73 @@ wallpaper is drawn on both screens.
   - `./build.sh` includes `res-local/` when building the APK (see Build below).
 - To apply: **Set Duo wallpaper** in the settings screen, then set it from the preview. To undo, pick another wallpaper in Settings > Wallpaper.
 
+### Updates
+The app can check GitHub Releases (https://github.com/novasound6945/rp-duo-extension/releases) for a new version and install it from
+inside the app.
+
+- **Checking**: tap **Check now** in the settings screen. With **Check for new versions automatically** on (the default) it also checks
+  when the settings screen opens (at most every 6 hours) and when the recent apps panel opens (at most once a day). Opening the panel does
+  not wait for it; the check runs in the background. If it fails (no internet, GitHub request limit, ...) the reason is shown in the
+  settings screen and nothing else happens.
+- **When there is a new version**: the settings screen shows "Version X is available", the start of the release notes and an **Update**
+  button, and the panel shows an **Update** badge at the top.
+- **Update**: downloads the APK (with progress), checks that it is this app (package name, version, signing key) and hands it to the
+  Android installer.
+  - The first time, Android asks you to allow **Install unknown apps** for this app. Allow it and come back; the update continues.
+  - **Android asks for the final confirmation** ("Do you want to update this app?"). This app does not tap it for you.
+  - If the installation fails (cancelled, different signing key, older version, ...) the reason is shown in the settings screen. The
+    downloaded file is deleted as soon as it has been handed to the installer.
+- **Turning it off**: turn off **Check for new versions automatically**. Then this app connects to the internet only when you tap
+  **Check now** or **Update**.
+- An APK signed with a different key (your own build, for example) cannot be installed over it; uninstall first.
+- Tested: checking, the panel badge, the "Install unknown apps" flow, downloading with the size check, and the installer step (with an
+  older version, which Android refuses, and the reason shown). **An actual update to a newer version has not been tested yet**, nor
+  whether later updates install without the confirmation (Android may ask every time, depending on its conditions).
+
+### Permissions
+- **Internet** (`INTERNET`): only to ask GitHub for a new version (`api.github.com`) and download the APK. There is no other network
+  traffic, and no usage data or device information is sent or collected. GitHub only receives ordinary HTTPS requests (with a User-Agent
+  naming the app, "HomeExtension").
+- **Request install packages** (`REQUEST_INSTALL_PACKAGES`): only to hand a downloaded new version to the installer. Works only after
+  you allow "Install unknown apps".
+- **Update without user action** (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`): lets Android skip the confirmation when it updates a version
+  this app installed, if Android's conditions are met. Otherwise Android asks as usual.
+- **Network state** (`ACCESS_NETWORK_STATE`): for the Wi-Fi indicator in the panel's top row (the Wi-Fi name is not read).
+- The app info screen may list a **Notifications** permission; it is not in this app's manifest (Android adds it for apps targeting
+  older versions). This app does not post notifications.
+
 ### Known limitations
 - Tested only on one Retroid Pocket Duo with the firmware above.
 - **Lower-screen PIP**: the firmware does not handle touches on PIP windows on the lower screen (no menu appears). Closing with the ✕ button
   sends the app to the background and stops it (it is not killed).
 - **Lower screen reverse landscape**: the lower screen does not rotate to 180-degree landscape. The firmware keeps normal landscape even when
   that orientation is requested.
+- **Leftover system handle after rotation**: if an app quick-switch starts from the top-screen handle and is cancelled, the launcher keeps
+  the orientation from that moment, and after the screen rotates an extra system handle can be drawn where the old orientation's handle
+  was (for example along the left edge), on both screens. This is launcher behaviour, not something this app draws. The app cannot see
+  this state, so when you change the rotation mode it briefly shows a transparent screen on the top screen and swipes up to home there
+  (right away if the top screen shows the home screen, otherwise once it is back on the home screen; never while the recent apps screen is
+  open). This takes about 0.6-0.7 s, during which the
+  top screen is briefly seen going home over the transparent screen. While an app stays on the top screen the handle may remain, and the
+  home button alone does not clear it (checked on the device). This is the only cause of the extra handle this app knows of, and that
+  state does not show up in the window list this app can see.
 - **Retroid's Force landscape**: while it is on, the lower screen's orientation is fixed, so neither rotation sync nor the rotation mode
   can rotate the lower screen.
 - **Clearing the stuck bar** takes about 0.65 s. During that time the top-screen home handle briefly disappears and key input on the top
   screen (gamepad included) goes to this app's temporary window.
 - **When automatic clearing runs**: only when you leave a full-screen app and another app or the home screen comes to the front. A bar stuck
-  within the same app, or in an app that hides only the navigation bar, is not cleared automatically; use the "Clear bar" icon.
+  within the same app, or in an app that hides only the navigation bar, is not cleared automatically (leaving to another app or home and
+  coming back clears it).
 - **Rotation**: with a full-screen app on the top screen (games, full-screen video) the orientation request is released so the app decides.
   Apps that then flip between landscape and portrait (seen with YouTube) are remembered and keep following the device in full screen. When
   system auto-rotate is off, no orientation is requested for the top screen.
 - **Recent apps panel**: only apps that came to the front while the service was running are recorded (up to 24). Only as many as fit on the
   screen are shown, and there is no way to close apps from it.
+- **Swap screens** reopens each app on the other screen the same way its launcher icon does. The apps checked (Settings, Clock, Chrome) moved
+  with their process and screen intact and did not restart. A screen that was opened some other way than the app icon (for example from a
+  link in another app) can get an extra copy of the app's first screen on top when moved (seen on the device). Other apps were not checked.
+- **Portrait mode plus Retroid's Force landscape**: if Retroid's Force landscape is turned on while the rotation mode is Portrait, the top
+  screen can end up portrait and the lower screen landscape. Keep Retroid's Force landscape off and use this app's rotation mode.
 - **Full-screen detection**: when a lower-screen app switches to full screen inside the same window (e.g. a video player's full-screen
   button), it is re-checked every 2 seconds, so hiding the handle can lag by up to about 2 seconds.
 
@@ -331,7 +482,8 @@ https://github.com/novasound6945/rp-duo-vol-sync
 - **The volume button works only if both APKs are signed with the same key.** With different keys the button is simply hidden;
   installation is not blocked (Duo Vol Sync checks the caller's signature at run time). If you build them yourself, pass the same
   `KEYSTORE` / `KEY_ALIAS` / `KEY_PASS` to both `build.sh` scripts.
-- That the button is hidden without Duo Vol Sync, or with a different signing key, was checked in code only.
+- That the button is hidden when Duo Vol Sync is disabled (cannot be found) was checked on the device; the different-signing-key case was
+  checked in code only.
 
 ### Build
 No Gradle; only the Android SDK build-tools and a JDK.

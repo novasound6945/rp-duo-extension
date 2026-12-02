@@ -5,7 +5,6 @@
     <string name="wp_desc">Plain Duo background that keeps the logo centred in both landscape and portrait</string>
 
     <!-- launcher / tile / wallpaper labels -->
-    <string name="heal_label">Clear bar</string>
     <string name="tile_rotation">Rotation</string>
     <string name="wallpaper_label">Duo wallpaper</string>
 
@@ -26,6 +25,8 @@
     <string name="panel_volume_sync_on">Volume sync: on</string>
     <string name="panel_volume_sync_off">Volume sync: off</string>
     <string name="pip_close">Close PIP</string>
+    <string name="panel_swap">Swap screens</string>
+    <string name="swap_home">Home</string>
 
     <!-- settings screen -->
     <string name="settings_service_on">Accessibility service: on</string>
@@ -34,13 +35,13 @@
     <string name="settings_open_accessibility">Open accessibility settings</string>
     <string name="settings_features_header">Features</string>
     <string name="feat_gestures_title">Gesture bar and home handle</string>
-    <string name="feat_gestures_desc">Bar at the bottom of the lower screen: swipe up and let go for home, hold for recent apps.</string>
+    <string name="feat_gestures_desc">Bar at the bottom of the lower screen: a short swipe up goes home, a long swipe or swipe-and-hold opens recent apps.</string>
     <string name="feat_recents_panel_title">Recent apps panel on the lower screen</string>
     <string name="feat_recents_panel_desc">When off, swipe-and-hold opens the system recent apps on the top screen.</string>
     <string name="feat_rotation_title">Rotate both screens together</string>
     <string name="feat_rotation_desc">The lower screen follows the top screen, and the top-screen home rotates with the device.</string>
     <string name="feat_auto_heal_title">Clear stuck bar automatically</string>
-    <string name="feat_auto_heal_desc">Clears the translucent bar stuck at the bottom of the top screen. The Clear bar icon always works.</string>
+    <string name="feat_auto_heal_desc">Automatically clears the translucent bar that gets stuck at the bottom of the top screen.</string>
     <string name="feat_pip_close_title">PIP close button</string>
     <string name="feat_pip_close_desc">Adds a close button to picture-in-picture windows on the lower screen.</string>
     <string name="rotation_mode_title">Rotation mode</string>
@@ -50,5 +51,42 @@
     <string name="rotation_portrait">Portrait</string>
     <string name="settings_wallpaper_button">Set Duo wallpaper</string>
     <string name="settings_wallpaper_unavailable">Live wallpaper picker is not available</string>
-    <string name="settings_version">Version %1$s (%2$d)</string>
+    <!-- in-app update (GitHub releases) -->
+    <string name="panel_update_badge">Update</string>
+    <string name="settings_update_header">Update</string>
+    <string name="update_current">Installed version %1$s (%2$d)</string>
+    <string name="update_status_never">Not checked yet</string>
+    <string name="update_status_checking">Checking…</string>
+    <string name="update_status_downloading">Downloading… %1$d%%</string>
+    <string name="update_status_installing">Installing…</string>
+    <string name="update_status_latest">You have the latest version</string>
+    <string name="update_status_available">Version %1$s is available</string>
+    <string name="update_last_checked">Last checked: %1$s</string>
+    <string name="update_notes_title">What\'s new in %1$s</string>
+    <string name="update_err_network">Could not reach GitHub. Check the internet connection.</string>
+    <string name="update_err_rate">GitHub is not taking requests from this device for now (request limit). Try again later.</string>
+    <string name="update_err_notfound">No release found.</string>
+    <string name="update_err_http">Check failed (HTTP %1$d).</string>
+    <string name="update_err_parse">Could not read the release information.</string>
+    <string name="update_no_apk">This release has no APK file.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_install">Update</string>
+    <string name="update_open_page">Open releases page</string>
+    <string name="update_page_unavailable">No browser to open the page</string>
+    <string name="update_auto_title">Check for new versions automatically</string>
+    <string name="update_auto_desc">Asks GitHub for a new version when this screen (every 6 hours at most) or the recent apps panel (once a day at most) opens. When off, this app never connects to the internet by itself.</string>
+    <string name="update_permission_hint">Allow installs from Home Extension on the next screen, then come back.</string>
+    <string name="update_res_success">Updated to %1$s.</string>
+    <string name="update_res_aborted">The installation was cancelled.</string>
+    <string name="update_res_older">Not installed: the downloaded version is older than the installed one.</string>
+    <string name="update_res_same">Not installed: the downloaded version is the same as the installed one.</string>
+    <string name="update_res_signature">Not installed: the download is signed with a different key than the installed app. To switch, uninstall first.</string>
+    <string name="update_res_incompatible">Not installed: it does not fit the installed app (different signing key or older version).</string>
+    <string name="update_res_wrong_package">Not installed: the downloaded file is not Home Extension.</string>
+    <string name="update_res_bad_file">Not installed: the downloaded file is damaged or incomplete.</string>
+    <string name="update_res_download">Download failed. Check the internet connection and try again.</string>
+    <string name="update_res_storage">Not installed: not enough storage.</string>
+    <string name="update_res_blocked">Not installed: Android blocked the installation.</string>
+    <string name="update_res_no_permission">Not installed: installing apps from Home Extension is not allowed. Allow it under \'Install unknown apps\' and tap Update again.</string>
+    <string name="update_res_failed">Not installed (%1$s).</string>
 </resources>

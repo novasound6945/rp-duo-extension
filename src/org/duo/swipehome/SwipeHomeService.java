@@ -69,7 +69,7 @@ public class SwipeHomeService extends AccessibilityService {
     //                 홈뿐 아니라 일반 앱에서도 계속 요구해서, 홈으로 돌아올 때 런처가 잠깐 가로로 돌리는 일이 없다.
     //                 전체 화면 앱(게임·전체 화면 영상)에서는 요구를 풀어 앱이 정한 방향을 따른다.
     //                 끄면 우리 창은 방향을 요구하지 않는다. 회전 모드가 강제 가로·세로면 이 스위치와 상관없이 그 방향으로 맞춘다.
-    //   autoHeal      위 화면 내비 바가 '숨김 → 보임'으로 바뀔 때 굳은 띠 풀기를 자동으로 한 번 실행. 끄면 아이콘·dump 로만.
+    //   autoHeal      위 화면 내비 바가 '숨김 → 보임'으로 바뀔 때 굳은 띠 풀기를 자동으로 한 번 실행. 끄면 dump heal(시험용)로만.
     //   pipClose      아래 화면(display 0 이 아닌 화면)에 PIP 창이 보이면 그 오른쪽 위 모서리 안쪽에 작은 ✕ 버튼을 붙인다.
     //                 이 펌웨어는 PIP 터치 처리(WMShell PipTouchHandler / pip_input_consumer / pip-resize 제스처 모니터)가
     //                 기본 화면에만 붙어서, 아래 화면 PIP 는 눌러도 메뉴가 안 뜨고 닫을 수 없다.
@@ -82,6 +82,11 @@ public class SwipeHomeService extends AccessibilityService {
     /** prefs 가 이 리스너를 약하게 잡으므로 필드로 붙들어 둔다. 알림은 메인 스레드로 온다. */
     final android.content.SharedPreferences.OnSharedPreferenceChangeListener featListener = (sp, key) -> {
         if (key != null && Features.isKey(key)) onFeatureChanged(key);
+        if (key == null || key.startsWith("update_")) refreshUpdateBadges();
+        if (PREF_HOLD_MS.equals(key) || PREF_HOLD_SLOP_DP.equals(key) || PREF_LONG_DP.equals(key) || key == null) {
+            readGesture();
+            L("gesture changed: " + gestureSummary());
+        }
     };
 
     void readFeatures() {
@@ -91,6 +96,33 @@ public class SwipeHomeService extends AccessibilityService {
         featRotation = sp.getBoolean(Features.ROTATION, Features.defaultOf(Features.ROTATION));
         featAutoHeal = sp.getBoolean(Features.AUTO_HEAL, Features.defaultOf(Features.AUTO_HEAL));
         featPipClose = sp.getBoolean(Features.PIP_CLOSE, Features.defaultOf(Features.PIP_CLOSE));
+    }
+
+    /** 업데이트 확인 결과가 바뀜: 패널 상태 줄의 "새 버전" 표시를 맞춘다(열려 있든 대기 중이든). */
+    void refreshUpdateBadges() {
+        for (int i = 0; i < strips.size(); i++) {
+            Strip st = strips.valueAt(i);
+            if (st.panel != null && st.panel.status != null) st.panel.status.updateBadge();
+        }
+    }
+
+    /**
+     * 설정 화면을 그 화면에 열고 업데이트 항목으로 스크롤한다. what = "update"(보이기만) 또는 "install"(업데이트 버튼과 같은 동작).
+     * 실행 아이콘과 같은 인텐트(+ CLEAR_TOP|SINGLE_TOP)라서 이미 떠 있는 설정 화면은 그 태스크째 이 화면으로 오고 onNewIntent 를 받는다.
+     */
+    void openSettingsUpdate(int displayId, String what) {
+        Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (i == null) i = new Intent(this, SettingsActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(SettingsActivity.EXTRA_UPDATE, what);
+        ActivityOptions o = ActivityOptions.makeBasic();
+        o.setLaunchDisplayId(displayId);
+        try {
+            startActivity(i, o.toBundle());
+            L("settings (" + what + ") opened on d" + displayId);
+        } catch (RuntimeException e) {
+            L("W settings (" + what + ") open failed: " + e);
+        }
     }
 
     /** 스위치 하나가 바뀜: 다시 읽고 창·방향 요구·예약 작업을 지금 값에 맞춘다(모두 멱등). */
@@ -191,6 +223,7 @@ public class SwipeHomeService extends AccessibilityService {
                     new ComponentName(this, ForcePortraitTileService.class));
         } catch (RuntimeException ignored) { }
         refreshPanels();
+        handleFix.onRotationModeChanged(why);   // 1.24: 회전이 자리 잡은 뒤 보조 핸들 정리(위 화면이 홈이면 바로, 아니면 보류)
         return null;
     }
 
@@ -215,6 +248,11 @@ public class SwipeHomeService extends AccessibilityService {
                 : MODE_PORTRAIT.equals(mode) ? R.string.rotation_portrait : R.string.rotation_auto);
     }
 
+    /** 1.24 화면 맞바꾸기 (패널 가운데 카드, dump panel swap). */
+    final ScreenSwap screenSwap = new ScreenSwap(this);
+    /** 1.24 회전 뒤 남는 시스템 보조 핸들 정리 (dump handlefix). */
+    final HandleFix handleFix = new HandleFix(this);
+
     /** 지금 적용 중인 강제 방향(-100 = 자동). 메인 스레드. */
     int forcedOrient = -100;
 
@@ -230,10 +268,40 @@ public class SwipeHomeService extends AccessibilityService {
     static final int SWIPE_DP = 48;
     static final long TAP_MAX_MS = 300;
     static final long EVAL_DEBOUNCE_MS = 300;
-    /** 쓸어올린 뒤 이만큼 멈춰 있으면 '최근 앱'(손을 떼면 '홈'). */
-    static final long HOLD_MS = 250;
+    // ---- 쓸고 멈춤 → 최근 앱 (1.24): 48dp 넘게 쓸어올린 뒤, 기준점에서 holdSlopDp 안에 holdMs 동안 머물면 '최근 앱'
+    //   (손을 떼면 '홈'). 기준점에서 holdSlopDp 넘게 벗어나면 기준점을 옮기고 타이머를 다시 잰다.
+    //   1.23 까지는 250ms / touchSlop(약 8dp)이라 손가락을 거의 완전히 멈춘 채 오래 버텨야 했다.
+    //   값은 prefs duo 의 gesture_hold_ms / gesture_hold_slop_dp (없으면 기본값). 바뀌면 바로 반영(featListener).
+    static final String PREF_HOLD_MS = "gesture_hold_ms";
+    static final String PREF_HOLD_SLOP_DP = "gesture_hold_slop_dp";
+    static final int HOLD_MS_DEFAULT = 120, HOLD_MS_MIN = 60, HOLD_MS_MAX = 600;
+    static final int HOLD_SLOP_DP_DEFAULT = 12, HOLD_SLOP_DP_MIN = 4, HOLD_SLOP_DP_MAX = 40;
+    // 길게 쓸어올림 → 최근 앱 (1.24): 쓸어올린 거리가 이 값 이상이 되는 순간(속도와 상관없이) 손을 떼기 전에 최근 앱.
+    //   손을 뗄 때 아직 아무것도 안 했으면 떼는 순간의 거리로 한 번 더 본다(MOVE 표본이 드문 빠른 쓸기를 놓치지 않게).
+    //   prefs gesture_long_dp, 0 이면 끔, 그 밖은 80~400.
+    static final String PREF_LONG_DP = "gesture_long_dp";
+    static final int LONG_DP_DEFAULT = 180, LONG_DP_MIN = 80, LONG_DP_MAX = 400;
+    int holdMs = HOLD_MS_DEFAULT;
+    int holdSlopDp = HOLD_SLOP_DP_DEFAULT;
+    int longDp = LONG_DP_DEFAULT;
 
-    /** 지금 연결된 서비스(같은 프로세스의 HealActivity 가 씀). 메인 스레드에서만 읽고 쓴다. */
+    static int clampLong(int v) { return v <= 0 ? 0 : clamp(v, LONG_DP_MIN, LONG_DP_MAX); }
+
+    static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    void readGesture() {
+        android.content.SharedPreferences sp = Features.prefs(this);
+        holdMs = clamp(sp.getInt(PREF_HOLD_MS, HOLD_MS_DEFAULT), HOLD_MS_MIN, HOLD_MS_MAX);
+        holdSlopDp = clamp(sp.getInt(PREF_HOLD_SLOP_DP, HOLD_SLOP_DP_DEFAULT), HOLD_SLOP_DP_MIN, HOLD_SLOP_DP_MAX);
+        longDp = clampLong(sp.getInt(PREF_LONG_DP, LONG_DP_DEFAULT));
+    }
+
+    String gestureSummary() {
+        return "gesture holdMs=" + holdMs + " holdSlopDp=" + holdSlopDp + " longDp=" + longDp + (longDp == 0 ? "(off)" : "")
+                + " (defaults " + HOLD_MS_DEFAULT + "/" + HOLD_SLOP_DP_DEFAULT + "/" + LONG_DP_DEFAULT + ", swipe " + SWIPE_DP + "dp)";
+    }
+
+    /** 지금 연결된 서비스(같은 프로세스의 설정 화면·타일이 씀). 메인 스레드에서만 읽고 쓴다. */
     static SwipeHomeService instance;
 
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -307,6 +375,7 @@ public class SwipeHomeService extends AccessibilityService {
         if (migrated != null) L("prefs migrated (" + migrated + " install): " + Features.summary(this));
         if (rmMigrated != null) L("rotation mode migrated: " + rmMigrated);
         readFeatures();
+        readGesture();
         sp.registerOnSharedPreferenceChangeListener(featListener);
         forcedOrient = forcedOrientation(this);
         displayManager = getSystemService(DisplayManager.class);
@@ -320,16 +389,11 @@ public class SwipeHomeService extends AccessibilityService {
         healer.attachMonitor();
         posture.start();
         loadRecent();
+        Updater.onAppStart(this);
         if (forcedOrient != -100) L("rotation mode restored " + rotationMode(this) + " " + orientationName(forcedOrient));
         L("service connected, strips=" + strips.size() + " " + Features.summary(this));
     }
 
-    /** 띠 지우기 아이콘(HealActivity)에서 부름. 메인 스레드. */
-    void healFromIcon() {
-        if (healer == null) return;
-        // 트램펄린 액티비티가 닫히며 포커스가 정리될 시간을 준다.
-        handler.postDelayed(() -> { if (healer != null) healer.heal("icon"); }, 300);
-    }
 
     /**
      * adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService [명령]
@@ -341,6 +405,49 @@ public class SwipeHomeService extends AccessibilityService {
     protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (args != null && args.length > 0 && "defaults".equals(args[0])) {
             pw.println(Features.defaultsTable());
+            return;
+        }
+        if (args != null && args.length > 0 && "a11y-nodes".equals(args[0])) {
+            // 시험용: a11y-nodes <displayId> [max] — 런처 홈/최근 앱 화면 구별 기준을 정하려고
+            HandleFix.dumpNodes(this, args.length > 1 ? Integer.parseInt(args[1]) : 0, args.length > 2 ? Integer.parseInt(args[2]) : 120, pw);
+            return;
+        }
+        if (args != null && args.length > 0 && "a11y-windows".equals(args[0])) {
+            HandleFix.dumpWindows(this, pw);   // 1.24 시험용: 보조 핸들이 접근성 창 목록에 잡히는지 보려고
+            return;
+        }
+        if (args != null && args.length > 0 && "gesture".equals(args[0])) {
+            // gesture hold <ms> | gesture slop <dp> | gesture long <dp> | gesture reset  (1.24, 최근 앱 판정 값)
+            String sub = args.length > 1 ? args[1] : "";
+            android.content.SharedPreferences.Editor e = Features.prefs(this).edit();
+            try {
+                if ("reset".equals(sub)) {
+                    e.remove(PREF_HOLD_MS).remove(PREF_HOLD_SLOP_DP).remove(PREF_LONG_DP);
+                } else if ("hold".equals(sub) && args.length > 2) {
+                    e.putInt(PREF_HOLD_MS, clamp(Integer.parseInt(args[2]), HOLD_MS_MIN, HOLD_MS_MAX));
+                } else if ("long".equals(sub) && args.length > 2) {
+                    e.putInt(PREF_LONG_DP, clampLong(Integer.parseInt(args[2])));
+                } else if ("slop".equals(sub) && args.length > 2) {
+                    e.putInt(PREF_HOLD_SLOP_DP, clamp(Integer.parseInt(args[2]), HOLD_SLOP_DP_MIN, HOLD_SLOP_DP_MAX));
+                } else {
+                    pw.println("usage: gesture hold <" + HOLD_MS_MIN + "-" + HOLD_MS_MAX + " ms> | gesture slop <"
+                            + HOLD_SLOP_DP_MIN + "-" + HOLD_SLOP_DP_MAX + " dp> | gesture long <0 or "
+                            + LONG_DP_MIN + "-" + LONG_DP_MAX + " dp> | gesture reset");
+                    return;
+                }
+            } catch (NumberFormatException ex) {
+                pw.println("bad number: " + ex.getMessage());
+                return;
+            }
+            e.commit();   // 변경 알림(featListener)은 메인 스레드로 와서 값을 다시 읽는다
+            L("gesture " + sub + (args.length > 2 ? " " + args[2] : "") + " (dumpsys)");
+            pw.println("gesture prefs hold=" + Features.prefs(this).getInt(PREF_HOLD_MS, HOLD_MS_DEFAULT)
+                    + " slop=" + Features.prefs(this).getInt(PREF_HOLD_SLOP_DP, HOLD_SLOP_DP_DEFAULT)
+                    + " long=" + Features.prefs(this).getInt(PREF_LONG_DP, LONG_DP_DEFAULT));
+            return;
+        }
+        if (args != null && args.length > 0 && "update".equals(args[0])) {
+            dumpUpdate(args, pw);
             return;
         }
         if (args != null && args.length > 0 && "set".equals(args[0])) {
@@ -364,6 +471,7 @@ public class SwipeHomeService extends AccessibilityService {
                 if (healer == null) return;
                 switch (cmd) {
                     case "heal": healer.heal("dumpsys"); break;
+                    case "handlefix": handleFix.run(true, "dumpsys"); break;   // 위 화면에 앱이 있으면 끝난 뒤 되돌림
                     case "h1": healer.stepAttach(); break;
                     case "h2": healer.stepSwipe(); break;
                     case "h3": healer.stepRemove(); break;
@@ -408,6 +516,7 @@ public class SwipeHomeService extends AccessibilityService {
                             case "recents-top": panelRecentsTop(); break;
                             case "recents-top-raw": L("recents-top-raw ok=" + performGlobalAction(GLOBAL_ACTION_RECENTS)); break;
                             case "rotation": case "force-portrait": panelCycleRotation(); break;
+                            case "swap": screenSwap.swap("dumpsys"); break;   // 1.24 패널 '위아래 바꾸기'와 같은 동작
                             case "seed": seedRecent(args.length > 2 ? Integer.parseInt(args[2]) : 8); break;
                             case "unseed": unseedRecent(); break;
                             default: L("panel: unknown " + sub);
@@ -429,6 +538,9 @@ public class SwipeHomeService extends AccessibilityService {
                 + " (live: gestures=" + featGestures + " recentsPanel=" + featRecentsPanel + " rotation=" + featRotation
                 + " autoHeal=" + featAutoHeal + " pipClose=" + featPipClose + ")");
         if (healer != null) healer.dumpState(pw);
+        pw.println(gestureSummary());
+        pw.println(Updater.summary(this));
+        pw.println(handleFix.status());
         pw.println("rotationMode=" + rotationMode(this) + " forced=" + (forcedOrient == -100 ? "-" : orientationName(forcedOrient))
                 + " force_landscape=" + retroidForceLandscape());
         posture.dumpState(pw);
@@ -447,6 +559,8 @@ public class SwipeHomeService extends AccessibilityService {
                     + " seeded=" + seededPkgs.size());
             pw.println("  panel showing=" + (st.panel != null && st.panel.showing) + " attached=" + (st.panel != null && st.panel.attached)
                     + " focusTop=" + focusTopResult);
+            pw.println("  swap " + screenSwap.state() + " busy=" + screenSwap.busy + " card=" + (st.panel != null ? st.panel.swapPlaced : "-")
+                    + " last=" + screenSwap.lastResult);
             if (st.panel != null && st.panel.status != null) {
                 pw.println("  panel status " + st.panel.status.lastText + " live=" + st.panel.status.live);
             }
@@ -478,6 +592,48 @@ public class SwipeHomeService extends AccessibilityService {
         synchronized (ring) {
             for (String line : ring) pw.println("  " + line);
         }
+    }
+
+    /**
+     * update check | check tag <태그> | force [any] | install | status | clear  (1.24 앱 내 업데이트 시험)
+     *   force: 방금 확인한 릴리즈를 버전과 상관없이 '새 버전'으로, 설치 전 versionCode 검사는 '같음'까지 허용.
+     *   force any: 설치 전 versionCode 검사도 건너뜀(낮은 판을 세션에 넣어 시스템의 거부 경로를 시험할 때).
+     */
+    void dumpUpdate(String[] args, PrintWriter pw) {
+        String sub = args.length > 1 ? args[1] : "status";
+        switch (sub) {
+            case "check":
+                if (args.length > 3 && "tag".equals(args[2])) Updater.check(this, args[3], "dumpsys");
+                else Updater.check(this, null, "dumpsys");
+                pw.println("checking (see: update status)");
+                return;
+            case "force": {
+                int level = args.length > 2 && "any".equals(args[2]) ? 2 : 1;
+                if (Updater.latestTag(this).isEmpty()) {
+                    pw.println("nothing checked yet");
+                    return;
+                }
+                Features.prefs(this).edit().putInt(Updater.K_FORCE, level).commit();
+                Updater.log("force=" + level + " (dumpsys)");
+                break;
+            }
+            case "install": {
+                Strip st = strips.size() > 0 ? strips.valueAt(0) : null;
+                final int d = st != null ? st.displayId : Display.DEFAULT_DISPLAY;
+                handler.post(() -> openSettingsUpdate(d, "install"));
+                pw.println("opening settings on d" + d + " and pressing Update");
+                return;
+            }
+            case "clear":
+                Updater.clear(this);
+                break;
+            case "status":
+                break;
+            default:
+                pw.println("usage: update check [tag <tag>] | force [any] | install | status | clear");
+                return;
+        }
+        Updater.dumpStatus(this, pw);
     }
 
     @Override
@@ -512,6 +668,7 @@ public class SwipeHomeService extends AccessibilityService {
         } catch (RuntimeException ignored) { }
         handler.removeCallbacksAndMessages(null);
         if (instance == this) instance = null;
+        if (HandleFixActivity.instance != null) HandleFixActivity.instance.finishNow();
         if (healer != null) { healer.teardown(); healer = null; }
         posture.stop();
         if (displayManager != null) displayManager.unregisterDisplayListener(displayListener);
@@ -566,6 +723,25 @@ public class SwipeHomeService extends AccessibilityService {
         handler.postDelayed(evalRunnable, EVAL_DEBOUNCE_MS);
     }
 
+    /**
+     * 화면 하나의 창 목록에서 '앞 앱' 패키지: 위에서부터 첫 TYPE_APPLICATION 창(PIP 창 제외, skipPkg 제외).
+     * 앞 앱을 정하는 곳(위 화면 앞 앱, 굳은 띠·회전 판단, 아래 화면 전체 화면 판단, 맞바꾸기)은 모두 이것을 쓴다.
+     * 1.24 시험 중 발견: PIP 창을 빼지 않으면 위 화면에 PIP 가 떠 있을 때 그 PIP 앱이 앞 앱으로 잡혀
+     * 두 화면 게임에서 띠가 살아나거나 전체 화면 게임의 방향 요구를 안 풀었다.
+     */
+    static String frontPackage(List<AccessibilityWindowInfo> wd, String skipPkg) {
+        if (wd == null) return null;
+        for (AccessibilityWindowInfo w : wd) {
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+            if (w.isInPictureInPictureMode()) continue;
+            String p = rootPackage(w);
+            if (p == null) continue;
+            if (skipPkg != null && p.equals(skipPkg)) continue;
+            return p;
+        }
+        return null;
+    }
+
     static String rootPackage(AccessibilityWindowInfo w) {
         AccessibilityNodeInfo root = null;
         try {
@@ -593,27 +769,13 @@ public class SwipeHomeService extends AccessibilityService {
         }
         String me = getPackageName();
 
-        // display 0 의 가장 위 앱 창 패키지
-        String top0 = null;
+        // display 0 의 가장 위 앱 창 패키지(이 앱 제외, PIP 제외)
         List<AccessibilityWindowInfo> w0 = all.get(Display.DEFAULT_DISPLAY);
-        if (w0 != null) {
-            for (AccessibilityWindowInfo w : w0) {
-                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
-                String p = rootPackage(w);
-                if (p != null && !p.equals(me)) { top0 = p; break; }
-            }
-        }
+        String top0 = frontPackage(w0, me);
         frontChanged(Display.DEFAULT_DISPLAY, top0);
         if (healer != null) {
             // 굳은 띠 판정용 맨 앞 앱은 이 앱(시험용 ImmersiveProbeActivity)도 포함한다.
-            String front0 = null;
-            if (w0 != null) {
-                for (AccessibilityWindowInfo w : w0) {
-                    if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
-                    front0 = rootPackage(w);
-                    if (front0 != null) break;
-                }
-            }
+            String front0 = frontPackage(w0, null);
             // 위 화면 시스템 바가 보이는지: 접근성 창 목록에 상태 표시줄(TYPE_SYSTEM) 창이 있는지로 본다.
             boolean bars = false;
             List<AccessibilityWindowInfo> d0 = all.get(Display.DEFAULT_DISPLAY);
@@ -638,6 +800,7 @@ public class SwipeHomeService extends AccessibilityService {
                 for (AccessibilityWindowInfo w : wd) {
                     int type = w.getType();
                     if (type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+                    if (w.isInPictureInPictureMode()) continue;   // 1.24: PIP 창은 그 화면의 앞 앱이 아니다
                     String p = rootPackage(w);
                     if (p == null || p.equals(me)) continue;
                     if (topD == null && type == AccessibilityWindowInfo.TYPE_APPLICATION) topD = p;
@@ -652,18 +815,13 @@ public class SwipeHomeService extends AccessibilityService {
             if (same && top0 != null && top0.equals(defaultHomePackage())) same = false;
             s.frontPkg = topD;
             // 전체 화면 판정은 이 앱의 시험 화면(ImmersiveProbeActivity)도 앞 앱으로 친다.
-            String frontAny = null;
-            if (wd != null) {
-                for (AccessibilityWindowInfo w : wd) {
-                    if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
-                    frontAny = rootPackage(w);
-                    if (frontAny != null) break;
-                }
-            }
+            String frontAny = frontPackage(wd, null);
             s.updateFullscreen(frontAny);
             frontChanged(id, topD);
             s.setGameOff(same, "d0=" + top0 + " d" + id + "=" + topD);
+            if (s.panel != null && s.panel.showing) s.panel.updateSwap();   // 1.24: 열려 있는 동안 앞 앱이 바뀌면 카드도 따라감
         }
+        handleFix.onWindowsEvaluated();   // 1.24: 보류된 보조 핸들 정리(위 화면이 홈이 되면 한 번)
     }
 
     // ------------------------------------------------------------------ 홈 실행
@@ -1269,21 +1427,33 @@ public class SwipeHomeService extends AccessibilityService {
                             holdX = x;
                             holdY = y;
                             handler.removeCallbacks(holdRunnable);
-                            handler.postDelayed(holdRunnable, HOLD_MS);
+                            handler.postDelayed(holdRunnable, holdMs);
                         }
-                    } else if (Math.abs(x - holdX) > touchSlop || Math.abs(y - holdY) > touchSlop) {
-                        // 아직 움직이는 중: 멈춤 타이머를 다시 잰다.
+                    }
+                    if (armed && isLongSwipe(downY - y, x - downX)) {
+                        // 길게 쓸어올림: 기준 거리를 넘는 순간 바로 최근 앱(속도와 상관없이)
+                        handler.removeCallbacks(holdRunnable);
+                        fired = true;
+                        showRecents("long swipe");
+                        return true;
+                    }
+                    if (armed && Math.hypot(x - holdX, y - holdY) > holdSlopDp * density) {
+                        // 기준점에서 허용 반경을 넘게 움직임: 아직 쓸고 있는 중이라 보고 기준점을 옮겨 타이머를 다시 잰다.
                         holdX = x;
                         holdY = y;
                         handler.removeCallbacks(holdRunnable);
-                        handler.postDelayed(holdRunnable, HOLD_MS);
+                        handler.postDelayed(holdRunnable, holdMs);
                     }
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
                     handler.removeCallbacks(holdRunnable);
                     if (tracking && !fired) {
-                        if (armed) {
+                        if (isLongSwipe(downY - e.getRawY(), e.getRawX() - downX)) {
+                            // 떼는 순간의 거리가 긴 쓸기 기준 이상(MOVE 표본이 드문 빠른 쓸기) → 최근 앱
+                            fired = true;
+                            showRecents("long swipe");
+                        } else if (armed) {
                             // 쓸어올리고 바로 뗌 → 이 화면의 홈
                             fired = true;
                             String home = defaultHomePackage();
@@ -1315,6 +1485,11 @@ public class SwipeHomeService extends AccessibilityService {
                 default:
                     return true;
             }
+        }
+
+        /** 위로 쓸어올린 거리 dy(px)가 긴 쓸기 기준 이상이고 세로가 가로보다 크면 true. 기준 0 이면 늘 false. */
+        boolean isLongSwipe(float dy, float dx) {
+            return longDp > 0 && dy >= longDp * density && dy > Math.abs(dx);
         }
 
         void forwardTap(float x, float y) {
@@ -2059,13 +2234,33 @@ public class SwipeHomeService extends AccessibilityService {
      * 화면 아래쪽은 런처 쓸어올리기 구역이라 피하고, 인셋 조작은 하지 않는다.
      */
     void focusTopDisplay(String why) {
-        if (healer == null || focusView != null) return;
+        focusDisplay(Display.DEFAULT_DISPLAY, why);
+    }
+
+    /**
+     * 그 화면을 입력 포커스 화면으로(1.24 에서 화면 번호를 받게 넓힘). 위 화면은 예전처럼 healer 의 창 컨텍스트,
+     * 아래 화면은 그 띠(Strip)의 창 컨텍스트에 24px 투명 창을 붙이고 그 한가운데에 탭(탭은 우리 창이 먹는다).
+     */
+    void focusDisplay(final int displayId, String why) {
+        if (focusView != null) return;
+        final Context fctx;
+        final WindowManager fwm;
+        if (displayId == Display.DEFAULT_DISPLAY) {
+            if (healer == null) return;
+            fctx = healer.ctx;
+            fwm = healer.wm;
+        } else {
+            Strip st = strips.get(displayId);
+            if (st == null) return;
+            fctx = st.winCtx;
+            fwm = st.wm;
+        }
         final int size = 24;
         DisplayMetrics m = new DisplayMetrics();
-        displayManager.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m);
+        displayManager.getDisplay(displayId).getRealMetrics(m);
         final int x = m.widthPixels / 2 - size / 2;
-        final int y = 70;   // 상태 표시줄(55px) 바로 아래
-        final View v = new View(healer.ctx);
+        final int y = 70;   // 위 화면 상태 표시줄(55px) 바로 아래. 아래 화면도 같은 자리(가장자리 제스처 구역 밖)
+        final View v = new View(fctx);
         v.setOnTouchListener((vv, e) -> true);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 size, size,
@@ -2078,9 +2273,9 @@ public class SwipeHomeService extends AccessibilityService {
         lp.x = x;
         lp.y = y;
         lp.setFitInsetsTypes(0);
-        lp.setTitle("DuoFocusTop-0");
+        lp.setTitle(displayId == Display.DEFAULT_DISPLAY ? "DuoFocusTop-0" : "DuoFocus-" + displayId);
         try {
-            healer.wm.addView(v, lp);
+            fwm.addView(v, lp);
         } catch (RuntimeException e) {
             focusTopResult = "attach failed " + e;
             L("focus-top (" + why + "): " + focusTopResult);
@@ -2089,7 +2284,7 @@ public class SwipeHomeService extends AccessibilityService {
         focusView = v;
         final Runnable remove = () -> {
             if (focusView != v) return;
-            try { healer.wm.removeViewImmediate(v); } catch (RuntimeException ignored) { }
+            try { fwm.removeViewImmediate(v); } catch (RuntimeException ignored) { }
             focusView = null;
         };
         handler.postDelayed(remove, 1500);   // 안전장치
@@ -2099,14 +2294,14 @@ public class SwipeHomeService extends AccessibilityService {
             p.moveTo(x + size / 2f, y + size / 2f);
             GestureDescription g = new GestureDescription.Builder()
                     .addStroke(new GestureDescription.StrokeDescription(p, 0, 40))
-                    .setDisplayId(Display.DEFAULT_DISPLAY)
+                    .setDisplayId(displayId)
                     .build();
             boolean ok = dispatchGesture(g, new GestureResultCallback() {
                 @Override public void onCompleted(GestureDescription gd) { handler.postDelayed(remove, 150); }
                 @Override public void onCancelled(GestureDescription gd) { handler.postDelayed(remove, 150); }
             }, handler);
-            focusTopResult = "tap (" + (x + size / 2) + "," + (y + size / 2) + ") dispatched=" + ok + " (" + why + ")";
-            L("focus-top: " + focusTopResult);
+            focusTopResult = "d" + displayId + " tap (" + (x + size / 2) + "," + (y + size / 2) + ") dispatched=" + ok + " (" + why + ")";
+            L("focus: " + focusTopResult);
             if (!ok) handler.post(remove);
         }, 100);
     }

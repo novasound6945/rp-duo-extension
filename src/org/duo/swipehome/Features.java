@@ -28,13 +28,14 @@ final class Features {
      * 끄면 우리 창은 방향을 요구하지 않는다. 회전 모드(강제 가로·세로)는 이 스위치와 따로 동작한다.
      */
     static final String ROTATION = "feat_rotation";
-    /** 위 화면에 굳은 반투명 띠 자동 지우기. 끄더라도 '띠 지우기' 아이콘과 dump heal 은 동작한다. */
+    /** 위 화면에 굳은 반투명 띠 자동 지우기. 1.24 부터 사용자용 수동 수단('띠 지우기' 아이콘)은 없다(dump heal 은 시험용). */
     static final String AUTO_HEAL = "feat_auto_heal";
     /** 아래 화면 PIP 창의 ✕ 버튼. */
     static final String PIP_CLOSE = "feat_pip_close";
 
     static final String[] KEYS = {GESTURES, RECENTS_PANEL, ROTATION, AUTO_HEAL, PIP_CLOSE};
-    static final boolean[] NEW_INSTALL_DEFAULTS = {true, true, false, false, false};
+    /** 새 설치 기본값: 제스처 on, 패널 on, 회전 통일 off, 자동 지우기 on(1.24, 수동 아이콘을 없애서), PIP 닫기 off. */
+    static final boolean[] NEW_INSTALL_DEFAULTS = {true, true, false, true, false};
 
     private Features() { }
 
