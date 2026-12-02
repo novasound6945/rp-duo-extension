@@ -153,7 +153,7 @@ adb uninstall org.duo.swipehome
 ---
 
 ### 라이선스
-오픈소스가 아닙니다. 설치해서 쓰는 것과 개인적으로 빌드·수정하는 것은 자유이고, 재배포·수정본 공개·상업적 이용은 작성자의 사전 허락이 필요합니다. 자세한 내용은 [LICENSE](LICENSE) 를 보세요.
+MIT 라이선스입니다. 자유롭게 쓰고, 고치고, 다시 배포해도 됩니다. 자세한 내용은 [LICENSE](LICENSE) 를 보세요.
 
 ## English
 
@@ -315,4 +315,4 @@ adb uninstall org.duo.swipehome
 or remove it from Settings > Apps. If you use the Duo wallpaper, switch to another wallpaper first.
 
 ### License
-Not open source. You are free to install and use it, and to build or modify it for your own personal use. Redistribution, publishing modified versions and commercial use need the author's permission in advance. See [LICENSE](LICENSE).
+MIT License. You are free to use, modify and redistribute it. See [LICENSE](LICENSE).

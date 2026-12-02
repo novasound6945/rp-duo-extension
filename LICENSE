@@ -1,46 +1,21 @@
-Duo Swipe Home
-Copyright (c) 2026 novasound6945. All rights reserved.
+MIT License
 
-This is not open-source software. The source code and the release files are
-published so that device owners can install and use the app and see how it
-works.
+Copyright (c) 2026 novasound6945
 
-You may, without asking:
-  - download, install and use the released app on your own devices;
-  - read the source code, and build or modify it for your own personal use.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-You need the author's permission in advance to:
-  - redistribute the app or its source code, modified or not (for example
-    re-uploading it elsewhere, or bundling it with other software, firmware
-    or device images);
-  - publish modified versions or other derivative works;
-  - use any part of it commercially.
-
-To ask for permission, open an issue in this repository.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT
-OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
-
-----------------------------------------------------------------------------
-한국어
-
-이 소프트웨어는 오픈소스가 아닙니다. 기기 사용자가 앱을 설치해 쓰고 동작 원리를
-볼 수 있도록 소스와 배포 파일을 공개합니다.
-
-허락 없이 할 수 있는 것
-  - 배포된 앱을 내려받아 자기 기기에 설치해 사용하기
-  - 소스를 읽고, 개인적으로 쓰기 위해 빌드하거나 고치기
-
-작성자의 사전 허락이 필요한 것
-  - 앱이나 소스의 재배포(수정 여부와 관계없이. 다른 곳에 다시 올리기, 다른
-    소프트웨어·펌웨어·기기 이미지에 포함하기 등)
-  - 수정본이나 2차 저작물의 공개
-  - 상업적 이용
-
-허락 요청은 이 저장소의 이슈로 남겨 주세요.
-
-이 소프트웨어는 어떠한 보증도 없이 "있는 그대로" 제공되며, 사용으로 생긴 문제에
-대해 작성자는 책임지지 않습니다.
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
