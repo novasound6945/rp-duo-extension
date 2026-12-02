@@ -56,11 +56,14 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 
 ### 설치
 1. 릴리즈의 APK 를 기기에서 열어 설치합니다. PC 가 있으면 `adb install <APK 파일>` 로도 됩니다.
-   (개발 중에는 adb 로만 설치했습니다. 기기에서 APK 를 눌러 설치하는 절차는 직접 확인하지 않았습니다.)
-2. 앱 서랍에서 **홈 익스텐션** 을 열고 **접근성 설정 열기** 를 누른 뒤, 목록에서 홈 익스텐션을 찾아 켭니다.
-3. 그 스위치가 회색으로 막혀 있으면: 안드로이드는 브라우저·파일 관리자로 설치한 앱의 접근성 권한을 '제한된 설정'으로 막습니다.
+   - 확인한 경로: 파일 앱의 다운로드 폴더에서 APK 를 누름 → "보안상의 이유로 현재 이 출처의 알 수 없는 앱을 … 설치할 수 없습니다"(다운로드 관리자)
+     → **설정** → **이 소스에서 가져온 앱 설치 허용** 켜기 → 뒤로 → "이 앱을 설치하시겠습니까?" **설치** → "앱이 설치되었습니다" **열기**.
+     Play 프로텍트 경고는 나오지 않았습니다. 처음 한 번 허용한 뒤에는 바로 설치 확인이 나옵니다.
+2. 앱 서랍에서 **홈 익스텐션** 을 엽니다(설치 화면의 **열기** 도 같음). **접근성 설정 열기** → 목록의 **홈 익스텐션** → **홈 익스텐션 사용** 스위치 →
+   "홈 익스텐션에서 기기를 완전히 제어하도록 허용하시겠습니까?" 창을 아래로 넘겨 **허용**. 돌아오면 설정 화면 맨 위가 "접근성 서비스: 켜짐"이 됩니다.
+3. 그 스위치가 회색으로 막혀 있으면: 안드로이드는 브라우저·파일 관리자로 설치한 앱의 접근성 권한을 '제한된 설정'으로 막을 수 있습니다.
    앱 정보 화면(설정 > 앱 > 홈 익스텐션) 오른쪽 위 메뉴에서 **제한된 설정 허용** 을 누른 뒤 2번을 다시 합니다.
-   (adb 설치에는 이 제한이 걸리지 않아서, 이 단계는 직접 확인하지 않았습니다.)
+   (확인한 기기·펌웨어에서는 파일 앱으로 설치했는데도 스위치가 막히지 않아 이 단계가 필요 없었습니다. 막힌 경우의 화면은 확인하지 못했습니다.)
 
 업데이트: 같은 키로 서명된 새 APK 를 덮어 설치하면(`adb install -r`) 접근성 서비스가 켜진 채로, 설정도 그대로 남는 것을 확인했습니다.
 서명 키가 다른 APK 는 덮어 설치되지 않으니 먼저 지워야 합니다.
@@ -80,7 +83,7 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
    | PIP 닫기 버튼 | 꺼짐 |
 
    이전 판을 쓰던 기기(설정 값이 남아 있는 경우)는 업데이트 뒤에도 다섯 개가 모두 켜진 채로 유지됩니다.
-   새로 설치했을 때의 기본값은 기기에서 직접 확인하지 않았습니다(코드와 아래 `defaults` 출력으로만 확인).
+   새로 설치했을 때의 기본값은 기기에서 지웠다 새로 설치해 확인했습니다(회전 모드는 자동, 제스처 값은 기본값).
 3. **회전 모드** (자동 / 강제 가로 / 강제 세로). 빠른 설정 타일·패널 버튼과 같은 상태이고, 다른 곳에서 바꾸면 이 화면도 따라 바뀝니다.
 4. **Duo 배경화면 설정** 버튼: 이 앱의 라이브 배경화면 미리보기를 엽니다. 미리보기에서 배경화면으로 설정합니다.
 5. **업데이트**: 지금 버전, 새 버전 확인 결과, **지금 확인**·**업데이트**·**릴리즈 페이지 열기** 버튼, **새 버전 자동 확인** 스위치(아래 '업데이트').
@@ -181,8 +184,8 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
 - **끄는 법**: 설정 화면의 **새 버전 자동 확인** 을 끕니다. 끄면 이 앱은 사용자가 **지금 확인**·**업데이트** 를 누를 때 말고는 인터넷에 접속하지 않습니다.
 - 서명 키가 다른 APK(직접 빌드한 판 등)는 덮어 설치되지 않습니다. 그때는 앱을 지우고 새로 설치해야 합니다.
 - 확인한 것(기기): 새 버전 확인, 패널 표시, '알 수 없는 앱 설치' 허용 흐름, 내려받기와 크기 확인, 낮은 버전이 거부되고 그 사유가 보이는 것,
-  그리고 앱 안에서 실제로 설치되는 것(같은 버전 1.24 릴리즈 APK 로 시험. 설치 뒤 접근성 서비스가 켜진 채 다시 붙고 설정이 그대로였습니다).
-  더 높은 버전 번호로 올라가는 경우는 다음 릴리즈가 나와야 확인할 수 있습니다.
+  그리고 앱 안에서 실제로 설치되는 것. 새로 설치한 1.24 에서 1.25 릴리즈로 올라가는 것을 확인했습니다(설치 뒤 접근성 서비스가 켜진 채 다시 붙고
+  설정이 그대로, 설정 화면에 "1.25 로 업데이트했습니다").
 - **설치 확인은 매번 나옵니다**: 이 앱으로 한 번 설치한 뒤에도 두 번째 업데이트에서 안드로이드가 다시 물었습니다. 확인 없이 업데이트되는 조건은
   이 기기에서 맞지 않았습니다.
 
@@ -312,11 +315,17 @@ Tested on this one device only. Not tested on other devices or firmware.
 
 ### Install
 1. Open the APK from the release on the device to install it, or from a computer run `adb install <APK file>`.
-   (During development it was only installed with adb. Installing by tapping the APK on the device has not been tested.)
-2. Open **Home Extension** from the app drawer, tap **Open accessibility settings**, find Home Extension and turn it on.
-3. If that switch is greyed out: Android blocks accessibility for apps installed from a browser or file manager ("restricted settings").
+   - Tested path: tap the APK in the Files app's Downloads folder → "For your security, your phone currently isn't allowed to install
+     unknown apps from this source" (Download Manager) → **Settings** → turn on **Allow from this source** → back → "Do you want to install
+     this app?" **Install** → "App installed" **Open**. No Play Protect warning appeared. After allowing it once, the install prompt comes
+     straight away. (The tested device was in Korean; the English wording of these system screens is approximate.)
+2. Open **Home Extension** from the app drawer (or **Open** on the install screen). Tap **Open accessibility settings** → **Home Extension**
+   in the list → the **Use Home Extension** switch → scroll down the "Allow Home Extension to have full control of your device?" dialog and
+   tap **Allow**. Back in the app, the top of the settings screen reads "Accessibility service: on".
+3. If that switch is greyed out: Android can block accessibility for apps installed from a browser or file manager ("restricted settings").
    Open the app info screen (Settings > Apps > Home Extension), tap the menu at the top right, choose **Allow restricted settings**, then
-   repeat step 2. (adb installs are not restricted, so this step has not been tested.)
+   repeat step 2. (On the tested device and firmware the switch was not blocked even after installing from the Files app, so this step was
+   not needed; the blocked case has not been seen.)
 
 Updating: installing a newer APK signed with the same key over the old one (`adb install -r`) was checked to keep the accessibility service
 on and the settings intact. An APK signed with a different key cannot be installed over it; uninstall first.
@@ -336,7 +345,7 @@ Open it with the **Home Extension** icon in the app drawer (or the settings entr
    | PIP close button | off |
 
    A device that used an earlier version (with its settings still present) keeps all five on after the update.
-   The new-install defaults were not tested on the device (checked in code and with the `defaults` output below).
+   The new-install defaults were checked on the device by uninstalling and installing fresh (rotation mode Auto, gesture values at defaults).
 3. **Rotation mode** (Auto / Landscape / Portrait). Same state as the quick settings tile and the panel button; follows changes made elsewhere.
 4. **Set Duo wallpaper**: opens this app's live wallpaper preview, where you set it as wallpaper.
 5. **Update**: installed version, result of the last check, **Check now** / **Update** / **Open releases page** buttons and the
@@ -455,9 +464,8 @@ inside the app.
   **Check now** or **Update**.
 - An APK signed with a different key (your own build, for example) cannot be installed over it; uninstall first.
 - Tested on the device: checking, the panel badge, the "Install unknown apps" flow, downloading with the size check, an older version
-  being refused with the reason shown, and an actual in-app installation (tested with the 1.24 release APK over 1.24; afterwards the
-  accessibility service came back on by itself and the settings were kept). Updating to a higher version number can only be tested once
-  the next release exists.
+  being refused with the reason shown, and an actual in-app update from a fresh 1.24 install to the 1.25 release (afterwards the
+  accessibility service came back on by itself, the settings were kept and the settings screen said "Updated to 1.25.").
 - **Android asks for confirmation every time**: even after the app had installed itself once, Android asked again on the second update.
   The conditions for updating without confirmation were not met on this device.
 
