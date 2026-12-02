@@ -167,16 +167,18 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
   - 설치에 실패하면(취소, 서명 키가 다름, 더 낮은 버전 등) 설정 화면에 사유가 나옵니다. 받은 파일은 설치에 넘긴 뒤 바로 지웁니다.
 - **끄는 법**: 설정 화면의 **새 버전 자동 확인** 을 끕니다. 끄면 이 앱은 사용자가 **지금 확인**·**업데이트** 를 누를 때 말고는 인터넷에 접속하지 않습니다.
 - 서명 키가 다른 APK(직접 빌드한 판 등)는 덮어 설치되지 않습니다. 그때는 앱을 지우고 새로 설치해야 합니다.
-- 확인한 것: 새 버전 확인, 패널 표시, '알 수 없는 앱 설치' 허용 흐름, 내려받기와 크기 확인, 설치 화면까지(낮은 버전으로 시험해 설치가 거부되고 그 사유가
-  보이는 것). **실제로 새 버전으로 업데이트되는 경우는 아직 확인하지 않았습니다.** 두 번째 업데이트부터 확인 없이 설치되는지도 확인하지 않았습니다
-  (안드로이드 조건에 따라 매번 물을 수 있습니다).
+- 확인한 것(기기): 새 버전 확인, 패널 표시, '알 수 없는 앱 설치' 허용 흐름, 내려받기와 크기 확인, 낮은 버전이 거부되고 그 사유가 보이는 것,
+  그리고 앱 안에서 실제로 설치되는 것(같은 버전 1.24 릴리즈 APK 로 시험. 설치 뒤 접근성 서비스가 켜진 채 다시 붙고 설정이 그대로였습니다).
+  더 높은 버전 번호로 올라가는 경우는 다음 릴리즈가 나와야 확인할 수 있습니다.
+- **설치 확인은 매번 나옵니다**: 이 앱으로 한 번 설치한 뒤에도 두 번째 업데이트에서 안드로이드가 다시 물었습니다. 확인 없이 업데이트되는 조건은
+  이 기기에서 맞지 않았습니다.
 
 ### 권한
 - **인터넷**(`INTERNET`): GitHub 에 새 버전을 묻고(`api.github.com`) APK 를 받는 데만 씁니다. 그 밖의 통신은 없고, 사용 기록이나 기기 정보를
   보내거나 모으지 않습니다. GitHub 에 보내는 것은 일반적인 HTTPS 요청(앱 이름 "HomeExtension" 이 든 User-Agent)뿐입니다.
 - **앱 설치 요청**(`REQUEST_INSTALL_PACKAGES`): 받은 새 버전 APK 를 설치 화면에 넘기는 데만 씁니다. 사용자가 '알 수 없는 앱 설치'를 허용해야 동작합니다.
 - **확인 없이 업데이트**(`UPDATE_PACKAGES_WITHOUT_USER_ACTION`): 안드로이드 조건이 맞을 때 이 앱이 설치한 판을 다시 업데이트하면서 확인 화면을 줄이려는
-  권한입니다. 조건이 안 맞으면 안드로이드가 그대로 묻습니다.
+  권한입니다. 확인한 기기에서는 조건이 맞지 않아 매번 물었습니다.
 - **네트워크 상태**(`ACCESS_NETWORK_STATE`): 패널 상태 줄의 와이파이 연결 여부 표시용입니다(와이파이 이름은 읽지 않음).
 - 기기의 앱 정보에 **알림** 권한이 보일 수 있지만 이 앱의 매니페스트에는 없습니다(안드로이드가 예전 대상 버전 앱에 붙이는 항목). 이 앱은 알림을 보내지 않습니다.
 
@@ -422,9 +424,12 @@ inside the app.
 - **Turning it off**: turn off **Check for new versions automatically**. Then this app connects to the internet only when you tap
   **Check now** or **Update**.
 - An APK signed with a different key (your own build, for example) cannot be installed over it; uninstall first.
-- Tested: checking, the panel badge, the "Install unknown apps" flow, downloading with the size check, and the installer step (with an
-  older version, which Android refuses, and the reason shown). **An actual update to a newer version has not been tested yet**, nor
-  whether later updates install without the confirmation (Android may ask every time, depending on its conditions).
+- Tested on the device: checking, the panel badge, the "Install unknown apps" flow, downloading with the size check, an older version
+  being refused with the reason shown, and an actual in-app installation (tested with the 1.24 release APK over 1.24; afterwards the
+  accessibility service came back on by itself and the settings were kept). Updating to a higher version number can only be tested once
+  the next release exists.
+- **Android asks for confirmation every time**: even after the app had installed itself once, Android asked again on the second update.
+  The conditions for updating without confirmation were not met on this device.
 
 ### Permissions
 - **Internet** (`INTERNET`): only to ask GitHub for a new version (`api.github.com`) and download the APK. There is no other network
@@ -433,7 +438,7 @@ inside the app.
 - **Request install packages** (`REQUEST_INSTALL_PACKAGES`): only to hand a downloaded new version to the installer. Works only after
   you allow "Install unknown apps".
 - **Update without user action** (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`): lets Android skip the confirmation when it updates a version
-  this app installed, if Android's conditions are met. Otherwise Android asks as usual.
+  this app installed, if Android's conditions are met. On the tested device they were not met, so Android asked every time.
 - **Network state** (`ACCESS_NETWORK_STATE`): for the Wi-Fi indicator in the panel's top row (the Wi-Fi name is not read).
 - The app info screen may list a **Notifications** permission; it is not in this app's manifest (Android adds it for apps targeting
   older versions). This app does not post notifications.
