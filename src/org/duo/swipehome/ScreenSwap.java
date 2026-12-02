@@ -81,6 +81,8 @@ final class ScreenSwap {
         else if (s.topHome && s.bottomHome) s.disabledReason = "both home";
         else if (!s.topHome && !s.bottomHome && s.top.equals(s.bottom)) s.disabledReason = "same app";
         else if (usesBothScreens(s.bottomDisplay)) s.disabledReason = "app uses both screens";
+        // 1.26: 기억된 두 화면 앱을 아래로 내리는 방향은 막는다(아래에만 뜬 그런 앱을 위로 올리는 방향은 허용)
+        else if (svc.featDualTop && !s.topHome && svc.dualApps.contains(s.top)) s.disabledReason = "dual-screen app stays on top";
         return s;
     }
 

@@ -1097,11 +1097,14 @@ final class RecentsPanel {
         }
         // NO_USER_ACTION: 지금 이 화면 앞 앱이 userLeaving 으로 PIP 에 들어가지 않게(아래 화면 PIP 는 다루기 어렵다, 1.8 참고).
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        // 1.26: 두 화면을 쓰는 앱은 본 화면이 위에 있어야 두 화면을 다 쓴다 → 위 화면에서 연다
+        boolean dual = svc.featDualTop && svc.dualApps.contains(pkg);
+        int target = dual ? android.view.Display.DEFAULT_DISPLAY : displayId;
         ActivityOptions o = ActivityOptions.makeBasic();
-        o.setLaunchDisplayId(displayId);
+        o.setLaunchDisplayId(target);
         try {
             svc.startActivity(i, o.toBundle());
-            svc.L("recents open " + pkg + " on d" + displayId);
+            svc.L("recents open " + pkg + " on d" + target + (dual ? " (dual-screen app)" : ""));
         } catch (RuntimeException e) {
             svc.L("W recents open " + pkg + " failed: " + e);
         }

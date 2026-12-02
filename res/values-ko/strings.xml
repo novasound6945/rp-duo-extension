@@ -45,6 +45,8 @@
     <string name="feat_auto_heal_desc">위 화면 아래쪽에 굳은 반투명 띠를 자동으로 지웁니다.</string>
     <string name="feat_pip_close_title">PIP 닫기 버튼</string>
     <string name="feat_pip_close_desc">아래 화면 PIP 창에 ✕ 버튼을 붙입니다.</string>
+    <string name="feat_dual_top_title">두 화면 앱은 위 화면에서 열기</string>
+    <string name="feat_dual_top_desc">두 화면을 함께 쓰는 앱(에뮬레이터 등)이 아래 화면에서만 열리면 위 화면으로 옮깁니다. 패널에서 고를 때도 위 화면에서 엽니다.</string>
     <string name="rotation_mode_title">회전 모드</string>
     <string name="rotation_mode_desc">두 화면의 방향입니다. 빠른 설정 타일·패널 버튼과 같은 설정입니다. 레트로이드 \'강제 가로\'는 끄고 이 설정을 쓰는 것을 권합니다.</string>
     <string name="rotation_auto">자동</string>

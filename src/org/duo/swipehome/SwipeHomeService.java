@@ -78,12 +78,15 @@ public class SwipeHomeService extends AccessibilityService {
     boolean featRotation;
     boolean featAutoHeal;
     boolean featPipClose;
+    /** 1.26 두 화면 앱은 위 화면에서 열기(선택 기능, 기본 꺼짐). DualApps 참고. */
+    boolean featDualTop;
 
     /** prefs 가 이 리스너를 약하게 잡으므로 필드로 붙들어 둔다. 알림은 메인 스레드로 온다. */
     final android.content.SharedPreferences.OnSharedPreferenceChangeListener featListener = (sp, key) -> {
         if (key != null && Features.isKey(key)) onFeatureChanged(key);
         if (key == null || key.startsWith("update_")) refreshUpdateBadges();
-        if (PREF_HOLD_MS.equals(key) || PREF_HOLD_SLOP_DP.equals(key) || PREF_LONG_DP.equals(key) || key == null) {
+        if (PREF_HOLD_MS.equals(key) || PREF_HOLD_SLOP_DP.equals(key) || PREF_LONG_DP.equals(key) || key == null
+                || PREF_DUAL_THIN_DP.equals(key) || PREF_DUAL_REVEAL_DP.equals(key) || PREF_DUAL_SHOW_MS.equals(key)) {
             readGesture();
             L("gesture changed: " + gestureSummary());
         }
@@ -96,6 +99,7 @@ public class SwipeHomeService extends AccessibilityService {
         featRotation = sp.getBoolean(Features.ROTATION, Features.defaultOf(Features.ROTATION));
         featAutoHeal = sp.getBoolean(Features.AUTO_HEAL, Features.defaultOf(Features.AUTO_HEAL));
         featPipClose = sp.getBoolean(Features.PIP_CLOSE, Features.defaultOf(Features.PIP_CLOSE));
+        featDualTop = sp.getBoolean(Features.DUAL_TOP, Features.defaultOf(Features.DUAL_TOP));
     }
 
     /** 업데이트 확인 결과가 바뀜: 패널 상태 줄의 "새 버전" 표시를 맞춘다(열려 있든 대기 중이든). */
@@ -131,6 +135,7 @@ public class SwipeHomeService extends AccessibilityService {
         readFeatures();
         L("feature " + key + " changed: " + Features.summary(this));
         if (!featAutoHeal && healer != null) handler.removeCallbacks(healer.autoRun);
+        if (!featDualTop) dualApps.cancelPending("feature off");
         for (int i = 0; i < strips.size(); i++) {
             Strip st = strips.valueAt(i);
             if (!featPipClose) st.removePipButton();
@@ -250,6 +255,8 @@ public class SwipeHomeService extends AccessibilityService {
 
     /** 1.24 화면 맞바꾸기 (패널 가운데 카드, dump panel swap). */
     final ScreenSwap screenSwap = new ScreenSwap(this);
+    /** 1.26 두 화면을 쓰는 앱 기억(DualApps). */
+    final DualApps dualApps = new DualApps(this);
     /** 1.24 회전 뒤 남는 시스템 보조 핸들 정리 (dump handlefix). */
     final HandleFix handleFix = new HandleFix(this);
 
@@ -285,6 +292,20 @@ public class SwipeHomeService extends AccessibilityService {
     int holdSlopDp = HOLD_SLOP_DP_DEFAULT;
     int longDp = LONG_DP_DEFAULT;
 
+    // 두 단계 쓸기 (1.26): 같은 앱이 두 화면을 쓰는 동안(gameOff) 띠를 맨 아래 얇은 줄(THIN_DP)로 줄인다.
+    //   그 줄에서 REVEAL_DP 이상 위로 쓸면 핸들만 나타나고(동작 없음) 띠가 평소 높이로 돌아간다. 핸들이 보이는 SHOW_MS 동안
+    //   다시 쓸면 평소 제스처(길게·멈춤 = 패널, 짧게 = 두 화면 모두 홈). 줄에서 시작한 탭·드래그는 게임에 다시 주입한다.
+    static final String PREF_DUAL_THIN_DP = "gesture_dual_thin_dp";
+    static final String PREF_DUAL_REVEAL_DP = "gesture_dual_reveal_dp";
+    static final String PREF_DUAL_SHOW_MS = "gesture_dual_show_ms";
+    static final int DUAL_THIN_DP_DEFAULT = 6, DUAL_THIN_DP_MIN = 2, DUAL_THIN_DP_MAX = 20;
+    static final int DUAL_REVEAL_DP_DEFAULT = 24, DUAL_REVEAL_DP_MIN = 8, DUAL_REVEAL_DP_MAX = 120;
+    static final long DUAL_GUARD_MS = 300;
+    static final int DUAL_SHOW_MS_DEFAULT = 2500, DUAL_SHOW_MS_MIN = 800, DUAL_SHOW_MS_MAX = 10000;
+    int dualThinDp = DUAL_THIN_DP_DEFAULT;
+    int dualRevealDp = DUAL_REVEAL_DP_DEFAULT;
+    int dualShowMs = DUAL_SHOW_MS_DEFAULT;
+
     static int clampLong(int v) { return v <= 0 ? 0 : clamp(v, LONG_DP_MIN, LONG_DP_MAX); }
 
     static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -294,11 +315,17 @@ public class SwipeHomeService extends AccessibilityService {
         holdMs = clamp(sp.getInt(PREF_HOLD_MS, HOLD_MS_DEFAULT), HOLD_MS_MIN, HOLD_MS_MAX);
         holdSlopDp = clamp(sp.getInt(PREF_HOLD_SLOP_DP, HOLD_SLOP_DP_DEFAULT), HOLD_SLOP_DP_MIN, HOLD_SLOP_DP_MAX);
         longDp = clampLong(sp.getInt(PREF_LONG_DP, LONG_DP_DEFAULT));
+        dualThinDp = clamp(sp.getInt(PREF_DUAL_THIN_DP, DUAL_THIN_DP_DEFAULT), DUAL_THIN_DP_MIN, DUAL_THIN_DP_MAX);
+        dualRevealDp = clamp(sp.getInt(PREF_DUAL_REVEAL_DP, DUAL_REVEAL_DP_DEFAULT), DUAL_REVEAL_DP_MIN, DUAL_REVEAL_DP_MAX);
+        dualShowMs = clamp(sp.getInt(PREF_DUAL_SHOW_MS, DUAL_SHOW_MS_DEFAULT), DUAL_SHOW_MS_MIN, DUAL_SHOW_MS_MAX);
+        for (int i = 0; i < strips.size(); i++) strips.valueAt(i).apply();
     }
 
     String gestureSummary() {
         return "gesture holdMs=" + holdMs + " holdSlopDp=" + holdSlopDp + " longDp=" + longDp + (longDp == 0 ? "(off)" : "")
-                + " (defaults " + HOLD_MS_DEFAULT + "/" + HOLD_SLOP_DP_DEFAULT + "/" + LONG_DP_DEFAULT + ", swipe " + SWIPE_DP + "dp)";
+                + " (defaults " + HOLD_MS_DEFAULT + "/" + HOLD_SLOP_DP_DEFAULT + "/" + LONG_DP_DEFAULT + ", swipe " + SWIPE_DP + "dp)"
+                + " dual thinDp=" + dualThinDp + " revealDp=" + dualRevealDp + " showMs=" + dualShowMs
+                + " (defaults " + DUAL_THIN_DP_DEFAULT + "/" + DUAL_REVEAL_DP_DEFAULT + "/" + DUAL_SHOW_MS_DEFAULT + ")";
     }
 
     /** 지금 연결된 서비스(같은 프로세스의 설정 화면·타일이 씀). 메인 스레드에서만 읽고 쓴다. */
@@ -392,6 +419,7 @@ public class SwipeHomeService extends AccessibilityService {
         healer.attachMonitor();
         posture.start();
         loadRecent();
+        dualApps.load();
         Updater.onAppStart(this);
         if (forcedOrient != -100) L("rotation mode restored " + rotationMode(this) + " " + orientationName(forcedOrient));
         L("service connected, strips=" + strips.size() + " " + Features.summary(this));
@@ -425,7 +453,14 @@ public class SwipeHomeService extends AccessibilityService {
             android.content.SharedPreferences.Editor e = Features.prefs(this).edit();
             try {
                 if ("reset".equals(sub)) {
-                    e.remove(PREF_HOLD_MS).remove(PREF_HOLD_SLOP_DP).remove(PREF_LONG_DP);
+                    e.remove(PREF_HOLD_MS).remove(PREF_HOLD_SLOP_DP).remove(PREF_LONG_DP)
+                            .remove(PREF_DUAL_THIN_DP).remove(PREF_DUAL_REVEAL_DP).remove(PREF_DUAL_SHOW_MS);
+                } else if ("thin".equals(sub) && args.length > 2) {
+                    e.putInt(PREF_DUAL_THIN_DP, clamp(Integer.parseInt(args[2]), DUAL_THIN_DP_MIN, DUAL_THIN_DP_MAX));
+                } else if ("reveal".equals(sub) && args.length > 2) {
+                    e.putInt(PREF_DUAL_REVEAL_DP, clamp(Integer.parseInt(args[2]), DUAL_REVEAL_DP_MIN, DUAL_REVEAL_DP_MAX));
+                } else if ("show".equals(sub) && args.length > 2) {
+                    e.putInt(PREF_DUAL_SHOW_MS, clamp(Integer.parseInt(args[2]), DUAL_SHOW_MS_MIN, DUAL_SHOW_MS_MAX));
                 } else if ("hold".equals(sub) && args.length > 2) {
                     e.putInt(PREF_HOLD_MS, clamp(Integer.parseInt(args[2]), HOLD_MS_MIN, HOLD_MS_MAX));
                 } else if ("long".equals(sub) && args.length > 2) {
@@ -435,7 +470,9 @@ public class SwipeHomeService extends AccessibilityService {
                 } else {
                     pw.println("usage: gesture hold <" + HOLD_MS_MIN + "-" + HOLD_MS_MAX + " ms> | gesture slop <"
                             + HOLD_SLOP_DP_MIN + "-" + HOLD_SLOP_DP_MAX + " dp> | gesture long <0 or "
-                            + LONG_DP_MIN + "-" + LONG_DP_MAX + " dp> | gesture reset");
+                            + LONG_DP_MIN + "-" + LONG_DP_MAX + " dp> | gesture thin <" + DUAL_THIN_DP_MIN + "-" + DUAL_THIN_DP_MAX
+                            + " dp> | gesture reveal <" + DUAL_REVEAL_DP_MIN + "-" + DUAL_REVEAL_DP_MAX + " dp> | gesture show <"
+                            + DUAL_SHOW_MS_MIN + "-" + DUAL_SHOW_MS_MAX + " ms> | gesture reset");
                     return;
                 }
             } catch (NumberFormatException ex) {
@@ -444,9 +481,19 @@ public class SwipeHomeService extends AccessibilityService {
             }
             e.commit();   // 변경 알림(featListener)은 메인 스레드로 와서 값을 다시 읽는다
             L("gesture " + sub + (args.length > 2 ? " " + args[2] : "") + " (dumpsys)");
+            pw.println(gestureSummary());
             pw.println("gesture prefs hold=" + Features.prefs(this).getInt(PREF_HOLD_MS, HOLD_MS_DEFAULT)
                     + " slop=" + Features.prefs(this).getInt(PREF_HOLD_SLOP_DP, HOLD_SLOP_DP_DEFAULT)
                     + " long=" + Features.prefs(this).getInt(PREF_LONG_DP, LONG_DP_DEFAULT));
+            return;
+        }
+        if (args != null && args.length > 0 && "dualapps".equals(args[0])) {
+            // dualapps | dualapps clear  (1.26 두 화면 앱 기억)
+            // dualapps add|remove <pkg> 는 시험용(보통 앱을 잠깐 두 화면 앱으로 취급해 맞바꾸기·패널·바로잡기 동작을 본다)
+            if (args.length > 1 && "clear".equals(args[1])) handler.post(dualApps::clear);
+            else if (args.length > 2 && "add".equals(args[1])) handler.post(() -> dualApps.remember(args[2]));
+            else if (args.length > 2 && "remove".equals(args[1])) handler.post(() -> dualApps.remove(args[2]));
+            else pw.println(dualApps.summary());
             return;
         }
         if (args != null && args.length > 0 && "update".equals(args[0])) {
@@ -530,6 +577,22 @@ public class SwipeHomeService extends AccessibilityService {
                         }
                         break;
                     }
+                    case "dualtest": {   // 1.26 시험용: dualtest <gapMs> — 아래 화면 맨 끝 나타내기 쓸기(150ms) 뒤 gapMs 지나 짧게 쓸기(150ms) 한 번에 주입
+                        Strip st = strips.size() > 0 ? strips.valueAt(0) : null;
+                        if (st == null) break;
+                        long gap = args.length > 1 ? Long.parseLong(args[1]) : 150;
+                        DisplayMetrics m = new DisplayMetrics();
+                        displayManager.getDisplay(st.displayId).getRealMetrics(m);
+                        float x = m.widthPixels / 2f, b = m.heightPixels;
+                        Path p1 = new Path(); p1.moveTo(x, b - 3); p1.lineTo(x, b - 3 - 40 * st.density);
+                        Path p2 = new Path(); p2.moveTo(x, b - 8); p2.lineTo(x, b - 8 - 80 * st.density);
+                        GestureDescription g = new GestureDescription.Builder()
+                                .addStroke(new GestureDescription.StrokeDescription(p1, 0, 150))
+                                .addStroke(new GestureDescription.StrokeDescription(p2, 150 + gap, 150))
+                                .setDisplayId(st.displayId).build();
+                        L("dualtest gap=" + gap + "ms dispatched=" + dispatchGesture(g, null, handler));
+                        break;
+                    }
                     case "probe2": probeImmersive(args.length > 1 ? Integer.parseInt(args[1]) : 2); break;
                     case "posture":
                         posture.setOverride(args.length > 1 ? Integer.parseInt(args[1]) : -1);
@@ -543,10 +606,11 @@ public class SwipeHomeService extends AccessibilityService {
         pw.println("DuoSwipe connected=" + connected + " strips=" + strips.size());
         pw.println("features " + Features.summary(this)
                 + " (live: gestures=" + featGestures + " recentsPanel=" + featRecentsPanel + " rotation=" + featRotation
-                + " autoHeal=" + featAutoHeal + " pipClose=" + featPipClose + ")");
+                + " autoHeal=" + featAutoHeal + " pipClose=" + featPipClose + " dualTop=" + featDualTop + ")");
         if (healer != null) healer.dumpState(pw);
         pw.println(gestureSummary());
         pw.println(Updater.summary(this));
+        pw.println(dualApps.summary());
         pw.println(handleFix.status());
         pw.println("rotationMode=" + rotationMode(this) + " forced=" + (forcedOrient == -100 ? "-" : orientationName(forcedOrient))
                 + " force_landscape=" + retroidForceLandscape());
@@ -826,6 +890,9 @@ public class SwipeHomeService extends AccessibilityService {
             s.updateFullscreen(frontAny);
             frontChanged(id, topD);
             s.setGameOff(same, "d0=" + top0 + " d" + id + "=" + topD);
+            // 1.26: 두 화면을 쓰는 앱 기억, 그런 앱이 아래 화면에만 떠 있으면 위로 옮기기 예약
+            if (same) dualApps.remember(top0);   // 기억은 스위치와 상관없이
+            if (featDualTop) dualApps.onEvaluated(id, top0, topD, same);
             if (s.panel != null && s.panel.showing) s.panel.updateSwap();   // 1.24: 열려 있는 동안 앞 앱이 바뀌면 카드도 따라감
         }
         handleFix.onWindowsEvaluated();   // 1.24: 보류된 보조 핸들 정리(위 화면이 홈이 되면 한 번)
@@ -945,6 +1012,32 @@ public class SwipeHomeService extends AccessibilityService {
         /** 이 화면의 내비 바 보임 여부를 읽는 창 컨텍스트(창은 붙이지 않음). 1.15 */
         WindowManager navProbeWm;
         boolean passthrough;
+
+        // ---- 1.26 두 단계 쓸기 상태
+        /** 얇은 줄에서 쓸어 핸들을 나타낸 상태(평소 높이·평소 제스처). dualShowMs 동안 손대지 않으면 다시 얇은 줄. */
+        boolean dualRevealed;
+        /** 핸들이 나타난 시각. 그 뒤 DUAL_GUARD_MS 안에 시작한 터치는 무시한다(나타내기 쓸기를 이어서 한 번 더 해 바로 홈으로 가는 실수 방지). */
+        long dualRevealedAt;
+        /** 지금 터치를 통째로 무시 중. */
+        boolean ignoreTouch;
+        int dualGuarded;
+        /** 지금 터치가 얇은 줄에서 시작됐는지(이 터치는 나타내기·게임 전달만 한다). */
+        boolean thinTouch;
+        /** 얇은 줄에서 시작한 터치의 궤적(rawX, rawY, eventTime) — 나타내기가 아니면 그대로 게임에 다시 주입. */
+        final ArrayList<float[]> thinPath = new ArrayList<>();
+        int dualReveals;
+        final Runnable dualHide = this::dualHideRun;
+
+        void dualHideRun() {
+            if (!dualRevealed) return;
+            if (tracking) { handler.postDelayed(dualHide, dualShowMs); return; }   // 만지는 중이면 미룸
+            dualRevealed = false;
+            L("dual d" + displayId + " handle hidden (timeout)");
+            apply();
+        }
+
+        /** 두 단계 쓸기 중(같은 앱이 두 화면을 쓰고, 제스처 스위치가 켜져 있음). */
+        boolean dualMode() { return gameOff && featGestures; }
 
         // 터치 상태
         boolean tracking;
@@ -1339,7 +1432,10 @@ public class SwipeHomeService extends AccessibilityService {
         void setGameOff(boolean off, String why) {
             if (off == gameOff) return;
             gameOff = off;
-            L("d" + displayId + (off ? " OFF (same app on both screens) " : " ON (different apps) ") + why);
+            L("d" + displayId + (off ? " OFF (same app on both screens) " : " ON (different apps) ") + why
+                    + (off && featGestures ? " -> thin strip (two-step swipe)" : ""));
+            dualRevealed = false;
+            handler.removeCallbacks(dualHide);
             apply();
         }
 
@@ -1391,14 +1487,19 @@ public class SwipeHomeService extends AccessibilityService {
                 }
             }
             if (!attached) return;
-            boolean touchable = enabled() && !passthrough;
+            boolean dual = dualMode();
+            // 두 단계 쓸기: 핸들이 숨은 동안은 맨 아래 얇은 줄, 나타난 동안은 평소 높이
+            int h = Math.round((dual && !dualRevealed ? dualThinDp : STRIP_DP) * density);
+            boolean heightChanged = h != lp.height;
+            if (heightChanged) lp.height = h;
+            boolean touchable = (enabled() || dual) && !passthrough;
             int flags = lp.flags;
             if (touchable) flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
             else flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
             if (orient != lp.screenOrientation) {
                 L("d" + displayId + " orientation " + orientationName(lp.screenOrientation) + " -> " + orientationName(orient));
             }
-            if (flags != lp.flags || orient != lp.screenOrientation) {
+            if (flags != lp.flags || orient != lp.screenOrientation || heightChanged) {
                 lp.flags = flags;
                 lp.screenOrientation = orient;
                 try {
@@ -1407,12 +1508,40 @@ public class SwipeHomeService extends AccessibilityService {
                     L("W " + "update failed d" + displayId + ": " + e);
                 }
             }
-            boolean hide = !enabled() || fullscreenFront || (panel != null && panel.showing);
+            boolean hide = dual ? (!dualRevealed || (panel != null && panel.showing))
+                    : (!enabled() || fullscreenFront || (panel != null && panel.showing));
             pillHidden = hide;
             view.setPillVisible(!hide);
         }
 
         boolean onTouch(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                thinTouch = dualMode() && !dualRevealed;
+                ignoreTouch = dualMode() && dualRevealed && SystemClock.uptimeMillis() - dualRevealedAt < DUAL_GUARD_MS;
+                if (ignoreTouch) {
+                    dualGuarded++;
+                    L("dual d" + displayId + " touch ignored (" + (SystemClock.uptimeMillis() - dualRevealedAt) + "ms after reveal)");
+                }
+            }
+            if (ignoreTouch) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    ignoreTouch = false;
+                    handler.removeCallbacks(dualHide);
+                    handler.postDelayed(dualHide, dualShowMs);
+                }
+                return true;
+            }
+            if (thinTouch) return onThinTouch(e);
+            if (dualMode() && dualRevealed) {
+                // 핸들이 보이는 동안 만지면 유지 시간을 늘린다(뗄 때 다시 잰다)
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) handler.removeCallbacks(dualHide);
+                else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    handler.removeCallbacks(dualHide);
+                    handler.postDelayed(dualHide, dualShowMs);
+                }
+            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     handler.removeCallbacks(holdRunnable);
@@ -1468,6 +1597,14 @@ public class SwipeHomeService extends AccessibilityService {
                                 // 이 화면이 이미 홈이면 홈으로 보낼 것이 없다. 대신 최근 앱을 띄운다
                                 // (홈에서 위로 쓸면 최근 앱이 나오는 위 화면 시스템 제스처와 같은 기대).
                                 showRecents("flick at home");
+                            } else if (dualMode()) {
+                                // 두 화면 앱에서 나가기: 위·아래 모두 홈
+                                L("flick d" + displayId + " (two-step) -> home on both screens");
+                                dualRevealed = false;
+                                handler.removeCallbacks(dualHide);
+                                launchHome(displayId);
+                                screenSwap.launchHome(Display.DEFAULT_DISPLAY);
+                                apply();
                             } else {
                                 L("flick d" + displayId + " -> home");
                                 launchHome(displayId);
@@ -1492,6 +1629,94 @@ public class SwipeHomeService extends AccessibilityService {
                 default:
                     return true;
             }
+        }
+
+        /**
+         * 두 단계 쓸기의 얇은 줄 터치: 위로 dualRevealDp 이상 쓸면 핸들만 나타낸다(동작 없음).
+         * 아니면 이 터치는 게임 것이다: 짧은 탭은 기존 탭 전달, 그 밖(옆으로 긋기·드래그)은 기록한 궤적 그대로 다시 주입.
+         */
+        boolean onThinTouch(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    tracking = true;
+                    fired = false;
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    downTime = SystemClock.uptimeMillis();
+                    thinPath.clear();
+                    thinPath.add(new float[]{downX, downY, e.getEventTime()});
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    if (!tracking) return true;
+                    float x = e.getRawX(), y = e.getRawY();
+                    if (!fired) thinPath.add(new float[]{x, y, e.getEventTime()});
+                    float dy = downY - y, dx = x - downX;
+                    if (!fired && dy >= dualRevealDp * density && dy > Math.abs(dx)) {
+                        fired = true;
+                        dualRevealed = true;
+                        dualRevealedAt = SystemClock.uptimeMillis();
+                        dualReveals++;
+                        L("dual d" + displayId + " handle revealed (swipe " + Math.round(dy / density) + "dp)");
+                        handler.removeCallbacks(dualHide);
+                        handler.postDelayed(dualHide, dualShowMs);
+                        apply();
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    if (tracking && !fired) {
+                        thinPath.add(new float[]{e.getRawX(), e.getRawY(), e.getEventTime()});
+                        float mx = Math.abs(e.getRawX() - downX), my = Math.abs(e.getRawY() - downY);
+                        long dt = SystemClock.uptimeMillis() - downTime;
+                        if (dt <= TAP_MAX_MS && mx <= touchSlop && my <= touchSlop) forwardTap(downX, downY);
+                        else replayStroke();
+                    }
+                    if (fired && dualRevealed) {
+                        handler.removeCallbacks(dualHide);
+                        handler.postDelayed(dualHide, dualShowMs);
+                    }
+                    tracking = false;
+                    thinTouch = false;
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    tracking = false;
+                    thinTouch = false;
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        /** 얇은 줄에서 시작한 드래그를 띠를 잠깐 통과시키고 같은 궤적·시간으로 다시 주입한다(게임의 드래그를 가로채지 않게). */
+        void replayStroke() {
+            if (passthrough || thinPath.size() < 2) return;
+            final ArrayList<float[]> pts = new ArrayList<>(thinPath);
+            long dur = (long) Math.max(1, pts.get(pts.size() - 1)[2] - pts.get(0)[2]);
+            dur = Math.min(dur, 10000);
+            passthrough = true;
+            apply();
+            handler.removeCallbacks(restoreTouch);
+            handler.postDelayed(restoreTouch, dur + 1000);
+            final long fdur = dur;
+            handler.postDelayed(() -> {
+                if (!attached) return;
+                try {
+                    Path p = new Path();
+                    p.moveTo(Math.max(0f, pts.get(0)[0]), Math.max(0f, pts.get(0)[1]));
+                    for (int i = 1; i < pts.size(); i++) p.lineTo(Math.max(0f, pts.get(i)[0]), Math.max(0f, pts.get(i)[1]));
+                    GestureDescription g = new GestureDescription.Builder()
+                            .addStroke(new GestureDescription.StrokeDescription(p, 0, fdur))
+                            .setDisplayId(displayId)
+                            .build();
+                    boolean ok = dispatchGesture(g, new TapCallback(this), handler);
+                    L("dual d" + displayId + " stroke forward " + pts.size() + "pts " + fdur + "ms dispatched=" + ok);
+                    if (!ok) { handler.removeCallbacks(restoreTouch); handler.post(restoreTouch); }
+                } catch (RuntimeException ex) {
+                    L("W dual stroke forward failed d" + displayId + ": " + ex);
+                    handler.removeCallbacks(restoreTouch);
+                    handler.post(restoreTouch);
+                }
+            }, 50);
         }
 
         /** 위로 쓸어올린 거리 dy(px)가 긴 쓸기 기준 이상이고 세로가 가로보다 크면 true. 기준 0 이면 늘 false. */

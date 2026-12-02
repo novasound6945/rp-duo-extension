@@ -43,6 +43,7 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
             {R.string.feat_rotation_title, R.string.feat_rotation_desc},
             {R.string.feat_auto_heal_title, R.string.feat_auto_heal_desc},
             {R.string.feat_pip_close_title, R.string.feat_pip_close_desc},
+            {R.string.feat_dual_top_title, R.string.feat_dual_top_desc},
     };
 
     SharedPreferences sp;

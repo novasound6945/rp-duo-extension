@@ -33,9 +33,16 @@ final class Features {
     /** 아래 화면 PIP 창의 ✕ 버튼. */
     static final String PIP_CLOSE = "feat_pip_close";
 
-    static final String[] KEYS = {GESTURES, RECENTS_PANEL, ROTATION, AUTO_HEAL, PIP_CLOSE};
-    /** 새 설치 기본값: 제스처 on, 패널 on, 회전 통일 off, 자동 지우기 on(1.24, 수동 아이콘을 없애서), PIP 닫기 off. */
-    static final boolean[] NEW_INSTALL_DEFAULTS = {true, true, false, true, false};
+    /**
+     * 두 화면 앱은 위 화면에서 열기(1.26, 선택 기능): 두 화면을 함께 쓰는 앱(DualApps 가 기억)을 패널에서 고르면 위 화면에서 열고,
+     * 아래 화면에만 뜨면 위로 옮기고, 그 앱을 아래로 내리는 맞바꾸기를 막는다. 새 설치·기존 설치 모두 기본 꺼짐(옮겨 오기에서도 켜지 않음).
+     * 꺼져 있어도 두 화면을 쓴 앱의 기억은 계속한다.
+     */
+    static final String DUAL_TOP = "feat_dual_top";
+
+    static final String[] KEYS = {GESTURES, RECENTS_PANEL, ROTATION, AUTO_HEAL, PIP_CLOSE, DUAL_TOP};
+    /** 새 설치 기본값: 제스처 on, 패널 on, 회전 통일 off, 자동 지우기 on(1.24, 수동 아이콘을 없애서), PIP 닫기 off, 두 화면 앱 위에서 열기 off. */
+    static final boolean[] NEW_INSTALL_DEFAULTS = {true, true, false, true, false, false};
 
     private Features() { }
 
@@ -52,7 +59,10 @@ final class Features {
         if (sp.contains(KEY_VERSION)) return null;
         boolean existing = !sp.getAll().isEmpty();
         SharedPreferences.Editor e = sp.edit();
-        for (int i = 0; i < KEYS.length; i++) e.putBoolean(KEYS[i], existing || NEW_INSTALL_DEFAULTS[i]);
+        // 기존 설치는 예전 판에 있던 기능을 모두 켜짐으로. 1.26 의 선택 기능(DUAL_TOP)은 예전에 없던 것이라 켜지 않는다.
+        for (int i = 0; i < KEYS.length; i++) {
+            e.putBoolean(KEYS[i], (existing && !DUAL_TOP.equals(KEYS[i])) || NEW_INSTALL_DEFAULTS[i]);
+        }
         e.putInt(KEY_VERSION, VERSION);
         e.commit();
         return existing ? "existing" : "new";
@@ -105,7 +115,7 @@ final class Features {
         for (int i = 0; i < KEYS.length; i++) {
             b.append("  ").append(KEYS[i]).append(" = ").append(NEW_INSTALL_DEFAULTS[i] ? "on" : "off").append('\n');
         }
-        b.append("(existing install without ").append(KEY_VERSION).append(": all on)");
+        b.append("(existing install without ").append(KEY_VERSION).append(": all on except ").append(DUAL_TOP).append(")");
         return b.toString();
     }
 }

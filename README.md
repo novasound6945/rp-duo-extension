@@ -72,7 +72,7 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 앱 서랍의 **홈 익스텐션** 아이콘(또는 접근성 설정의 이 앱 항목에 있는 설정)으로 엽니다. 위에서부터:
 
 1. 접근성 서비스 상태(켜짐/꺼짐)와 **접근성 설정 열기** 버튼. 꺼져 있으면 켜는 법이 함께 나옵니다.
-2. 기능 스위치 다섯 개. 바꾸면 서비스 재시작 없이 바로 적용됩니다.
+2. 기능 스위치 여섯 개. 바꾸면 서비스 재시작 없이 바로 적용됩니다.
 
    | 스위치 | 새로 설치했을 때 |
    |---|---|
@@ -81,8 +81,10 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
    | 두 화면 회전 통일 | 꺼짐 |
    | 굳은 띠 자동 지우기 | 켜짐 |
    | PIP 닫기 버튼 | 꺼짐 |
+   | 두 화면 앱은 위 화면에서 열기 (1.26) | 꺼짐 |
 
-   이전 판을 쓰던 기기(설정 값이 남아 있는 경우)는 업데이트 뒤에도 다섯 개가 모두 켜진 채로 유지됩니다.
+   이전 판을 쓰던 기기(설정 값이 남아 있는 경우)는 업데이트 뒤에도 앞의 다섯 개가 모두 켜진 채로 유지됩니다. '두 화면 앱은 위 화면에서 열기'는
+   업데이트해도 꺼져 있습니다(직접 켭니다).
    새로 설치했을 때의 기본값은 기기에서 지웠다 새로 설치해 확인했습니다(회전 모드는 자동, 제스처 값은 기본값).
 3. **회전 모드** (자동 / 강제 가로 / 강제 세로). 빠른 설정 타일·패널 버튼과 같은 상태이고, 다른 곳에서 바꾸면 이 화면도 따라 바뀝니다.
 4. **Duo 배경화면 설정** 버튼: 이 앱의 라이브 배경화면 미리보기를 엽니다. 미리보기에서 배경화면으로 설정합니다.
@@ -110,7 +112,15 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 | 아래 화면이 홈일 때 쓸어올림 | 최근 앱 |
 | 짧게 탭 | 아래 앱에 그대로 전달 |
 
-- 위·아래 화면에 같은 앱이 떠 있으면(아래 화면을 터치 화면으로 쓰는 듀얼 화면 게임 등) 띠는 터치를 받지 않습니다.
+- **두 화면을 함께 쓰는 앱 중**(위·아래에 같은 앱, 아래 화면을 터치 화면으로 쓰는 에뮬레이터·게임 등)에는 **두 단계 쓸기**가 됩니다(1.26).
+  - 핸들이 숨고 띠가 화면 맨 끝의 얇은 줄(6dp)로 줄어듭니다. 그 위쪽은 모두 게임이 받습니다.
+  - 그 줄에서 위로 쓸면(24dp 이상) **핸들만 나타납니다**(아무 동작 없음). 줄에서 시작한 탭·옆으로 긋기는 게임에 그대로 넘깁니다.
+  - 핸들이 보이는 동안(2.5초, 만지면 연장) 다시 쓸면 평소 제스처입니다: 길게 쓸거나 쓸고 멈추면 최근 앱 패널,
+    짧게 쓸고 떼면 **위·아래 두 화면 모두 홈**(게임에서 나가기). 게임으로 돌아오면 다시 얇은 줄이 됩니다.
+    핸들이 나타난 직후 0.3초 동안의 터치는 무시합니다(나타내기 쓸기를 이어서 한 번 더 해 바로 게임에서 나가는 실수 방지).
+  - 확인한 앱: Azahar·SKULL(3DS), melonDualDS(DS) — 게임 실행 중. 위 화면에 PIP 가 떠 있어도 같습니다. 에뮬레이터 메뉴 화면처럼 아래 화면을
+    쓰지 않는 동안은 평소 띠입니다. 줄에서 시작한 드래그가 게임에 들어가는 것은 기록으로만 확인했습니다(탭은 화면으로 확인).
+  - 값은 `gesture thin|reveal|show <값>` 으로 바꿀 수 있습니다(아래 adb 절). 제스처 스위치를 끄면 없습니다.
 - 아래 화면 앱이 전체 화면이면 핸들만 숨깁니다. 띠 제스처는 그대로 됩니다.
 
 **최근 앱 패널** (아래 화면)
@@ -152,9 +162,10 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService set feat_
 adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService heal
 adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel show
 ```
-첫 줄은 상태(`features ...` 줄에 스위치 다섯 개)와 최근 기록, `defaults` 는 새 설치 기본값 표, `set <키> on|off` 는 스위치 변경
-(`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`), `heal` 은 굳은 띠 지우기 한 번(시험용), `handlefix` 는 아래 '회전 뒤 남는 시스템 핸들' 정리 한 번(시험용),
+첫 줄은 상태(`features ...` 줄에 스위치 여섯 개)와 최근 기록, `defaults` 는 새 설치 기본값 표, `set <키> on|off` 는 스위치 변경
+(`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`, `feat_dual_top`), `dualapps` 는 기억된 두 화면 앱 목록(`dualapps clear` 로 지움), `heal` 은 굳은 띠 지우기 한 번(시험용), `handlefix` 는 아래 '회전 뒤 남는 시스템 핸들' 정리 한 번(시험용),
 `panel show|hide` 는 아래 화면 패널 열기/닫기, `rotmode auto|landscape|portrait|next` 는 회전 모드 변경입니다.
+`gesture hold|slop|long <값>` 은 최근 앱 판정 값, `gesture thin|reveal|show <값>` 은 두 화면 앱 중 두 단계 쓸기 값(얇은 줄 dp, 나타내기 거리 dp, 핸들 유지 ms), `gesture reset` 은 기본값으로.
 `update check|status|install|clear` 는 업데이트 시험용입니다(`update check tag <태그>` 는 그 태그의 릴리즈로 확인, `update force` 는 확인한 릴리즈를
 버전과 상관없이 새 버전으로 취급).
 
@@ -197,6 +208,14 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
   권한입니다. 확인한 기기에서는 조건이 맞지 않아 매번 물었습니다.
 - **네트워크 상태**(`ACCESS_NETWORK_STATE`): 패널 상태 줄의 와이파이 연결 여부 표시용입니다(와이파이 이름은 읽지 않음).
 - 기기의 앱 정보에 **알림** 권한이 보일 수 있지만 이 앱의 매니페스트에는 없습니다(안드로이드가 예전 대상 버전 앱에 붙이는 항목). 이 앱은 알림을 보내지 않습니다.
+
+### 두 화면 앱은 위 화면에서 열기 (1.26, 선택 기능, 기본 꺼짐)
+두 화면을 함께 쓰는 앱(3DS 에뮬레이터 Azahar 등)은 본 화면이 아래 화면에서 시작되면 위 화면을 쓰지 않고, 위 화면 최근 앱에서 골라도
+아래 화면에서만 앞으로 옵니다(기기에서 확인). 설정 화면에서 이 스위치를 켜면:
+- 이 앱이 두 화면을 쓰는 것을 한 번이라도 본 앱(스위치와 상관없이 기억해 둡니다)을 패널에서 누르면 아래가 아니라 **위 화면**에서 엽니다.
+- 그런 앱이 아래 화면에만 떠 있고 1초쯤 지나도 그대로면 **위 화면으로 옮깁니다**(위 화면에 있던 다른 앱은 뒤로 갑니다). 같은 앱은 30초 안에 다시 옮기지 않습니다.
+- 그런 앱을 아래 화면으로 내리는 맞바꾸기는 막습니다(버튼이 흐려짐). 아래에만 뜬 그 앱을 위로 올리는 맞바꾸기는 됩니다.
+- 끄면 1.25 와 같습니다. 확인한 앱: Azahar(게임 실행 중). 한 번도 두 화면을 쓴 적이 없는 앱은 기억되지 않아 해당하지 않습니다.
 
 ### 알려진 한계
 - Retroid Pocket Duo 한 대, 위 펌웨어에서만 확인했습니다.
@@ -334,7 +353,7 @@ on and the settings intact. An APK signed with a different key cannot be install
 Open it with the **Home Extension** icon in the app drawer (or the settings entry of this app in accessibility settings). From the top:
 
 1. Accessibility service state (on/off) and an **Open accessibility settings** button. When off, short instructions are shown.
-2. Five feature switches. Changes apply immediately without restarting the service.
+2. Six feature switches. Changes apply immediately without restarting the service.
 
    | Switch | New install |
    |---|---|
@@ -343,8 +362,10 @@ Open it with the **Home Extension** icon in the app drawer (or the settings entr
    | Rotate both screens together | off |
    | Clear stuck bar automatically | on |
    | PIP close button | off |
+   | Open dual-screen apps on the top screen (1.26) | off |
 
-   A device that used an earlier version (with its settings still present) keeps all five on after the update.
+   A device that used an earlier version (with its settings still present) keeps the first five on after the update. "Open dual-screen
+   apps on the top screen" stays off after an update too (turn it on yourself).
    The new-install defaults were checked on the device by uninstalling and installing fresh (rotation mode Auto, gesture values at defaults).
 3. **Rotation mode** (Auto / Landscape / Portrait). Same state as the quick settings tile and the panel button; follows changes made elsewhere.
 4. **Set Duo wallpaper**: opens this app's live wallpaper preview, where you set it as wallpaper.
@@ -373,7 +394,19 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
 | Swipe up while the lower screen is at home | Recent apps |
 | Short tap | Passed through to the app underneath |
 
-- When the same app is in front on both screens (e.g. dual-screen games that use the lower screen as a touch screen), the bar ignores touches.
+- **While an app uses both screens** (the same app on top and bottom, e.g. emulators and games that use the lower screen as a touch
+  screen) the bar works in **two steps** (1.26):
+  - the handle hides and the bar shrinks to a thin line (6dp) at the very bottom edge; everything above it goes to the game;
+  - swiping up from that line (24dp or more) **only shows the handle** (nothing else happens). Taps and sideways drags that start on the
+    line are passed on to the game;
+  - while the handle is shown (2.5 seconds, extended while you touch it), swipe again for the usual gestures: a long swipe or
+    swipe-and-hold opens the recent apps panel, a short swipe sends **both screens home** (leaving the game). Back in the game the bar is
+    a thin line again. Touches within 0.3 seconds after the handle appears are ignored (so repeating the reveal swipe does not leave the
+    game by accident);
+  - tested with Azahar and SKULL (3DS) and melonDualDS (DS) with a game running, also with a PIP window on the top screen. While the
+    emulator only shows its menu (not using the lower screen) the bar is the usual one. Drags that start on the line were checked to be
+    passed on only in the log (taps were checked on screen);
+  - the values can be changed with `gesture thin|reveal|show <value>` (see the adb section). Not active when the gesture switch is off.
 - When the lower-screen app is full screen, only the handle is hidden; the gesture still works.
 
 **Recent apps panel** (lower screen)
@@ -423,11 +456,14 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService set feat_
 adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService heal
 adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel show
 ```
-The first prints state (the `features ...` line lists the five switches) and recent log lines; `defaults` prints the new-install defaults;
-`set <key> on|off` changes a switch (`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`);
+The first prints state (the `features ...` line lists the six switches) and recent log lines; `defaults` prints the new-install defaults;
+`set <key> on|off` changes a switch (`feat_gestures`, `feat_recents_panel`, `feat_rotation`, `feat_auto_heal`, `feat_pip_close`,
+`feat_dual_top`); `dualapps` lists the remembered dual-screen apps (`dualapps clear` forgets them);
 `heal` clears the stuck bar once (for testing); `handlefix` clears the leftover system handle once (for testing, see Known limitations);
 `panel show|hide` opens or closes the lower-screen panel; `rotmode auto|landscape|portrait|next` changes
-the rotation mode. `update check|status|install|clear` are for testing updates (`update check tag <tag>` checks that tag's release,
+the rotation mode. `gesture hold|slop|long <value>` tunes the recent-apps gesture, `gesture thin|reveal|show <value>` the two-step
+swipe in dual-screen apps (line height dp, reveal distance dp, handle time ms), `gesture reset` restores the defaults.
+`update check|status|install|clear` are for testing updates (`update check tag <tag>` checks that tag's release,
 `update force` treats the checked release as new regardless of its version).
 
 ### Wallpaper
@@ -480,6 +516,18 @@ inside the app.
 - **Network state** (`ACCESS_NETWORK_STATE`): for the Wi-Fi indicator in the panel's top row (the Wi-Fi name is not read).
 - The app info screen may list a **Notifications** permission; it is not in this app's manifest (Android adds it for apps targeting
   older versions). This app does not post notifications.
+
+### Open dual-screen apps on the top screen (1.26, optional, off by default)
+An app that uses both screens (the 3DS emulator Azahar, for example) does not use the top screen if its main screen starts on the lower
+screen, and choosing it in the top screen's recent apps only brings it forward on the lower screen (checked on the device). With this
+switch on in the settings screen:
+- an app that this app has seen using both screens (remembered whether or not the switch is on) opens on the **top screen** when chosen in
+  the panel, instead of the lower screen;
+- if such an app is open only on the lower screen and stays that way for about a second, it is **moved to the top screen** (whatever app
+  was on the top screen goes behind it). The same app is not moved again within 30 seconds;
+- swapping such an app down to the lower screen is blocked (the button is dimmed); swapping it up from the lower screen still works.
+- With the switch off everything works as in 1.25. Tested with Azahar (with a game running). An app never seen using both screens is not
+  remembered and is not affected.
 
 ### Known limitations
 - Tested only on one Retroid Pocket Duo with the firmware above.
