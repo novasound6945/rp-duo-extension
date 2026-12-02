@@ -124,7 +124,7 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
   핸들이 숨는 데 최대 2초쯤 늦을 수 있습니다.
 
 ### 부록: 볼륨 동기화 (Duo Vol Sync)
-아래 화면 앱 볼륨을 물리 볼륨 키(메인 볼륨)에 맞추는 기능은 별도 앱 **Duo Vol Sync** 에 있습니다: DUO_VOL_SYNC_URL
+아래 화면 앱 볼륨을 물리 볼륨 키(메인 볼륨)에 맞추는 기능은 별도 앱 **Duo Vol Sync** 에 있습니다: https://github.com/novasound6945/rp-duo-vol-sync
 
 - PC 와 adb 가 필요한 고급 사용자용입니다(설치 방법은 그 앱의 안내를 따릅니다).
 - Duo Vol Sync 가 설치되어 있으면 최근 앱 패널에 **볼륨 동기화: 켜짐/꺼짐** 버튼이 나타나 거기서 켜고 끌 수 있습니다.
@@ -151,6 +151,9 @@ adb uninstall org.duo.swipehome
 또는 설정 > 앱에서 삭제합니다. Duo 배경화면을 쓰고 있었다면 다른 배경화면으로 먼저 바꿔 두는 것이 좋습니다.
 
 ---
+
+### 라이선스
+오픈소스가 아닙니다. 설치해서 쓰는 것과 개인적으로 빌드·수정하는 것은 자유이고, 재배포·수정본 공개·상업적 이용은 작성자의 사전 허락이 필요합니다. 자세한 내용은 [LICENSE](LICENSE) 를 보세요.
 
 ## English
 
@@ -285,7 +288,7 @@ wallpaper is drawn on both screens.
 
 ### Appendix: volume sync (Duo Vol Sync)
 Keeping the lower-screen app volume in step with the hardware volume keys (main volume) is done by a separate app, **Duo Vol Sync**:
-DUO_VOL_SYNC_URL
+https://github.com/novasound6945/rp-duo-vol-sync
 
 - It is for advanced users and needs a computer with adb (follow that app's instructions to install it).
 - When Duo Vol Sync is installed, a **Volume sync: on/off** button appears in the recent apps panel to turn it on or off.
@@ -310,3 +313,6 @@ NO_LOCAL_RES=1 ./build.sh     # out/duo-swipe-home-public.apk (without res-local
 adb uninstall org.duo.swipehome
 ```
 or remove it from Settings > Apps. If you use the Duo wallpaper, switch to another wallpaper first.
+
+### License
+Not open source. You are free to install and use it, and to build or modify it for your own personal use. Redistribution, publishing modified versions and commercial use need the author's permission in advance. See [LICENSE](LICENSE).
