@@ -135,6 +135,7 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 - 왼쪽 아래 아이콘 버튼 두 개:
   - **위 화면 최근 앱**(위 화면이 굵게 그려진 두 화면 기기 아이콘): 위 화면에 시스템 최근 앱을 띄우고 게임패드 입력을 위 화면으로.
   - **포커스 위로**(게임패드 + 위 화살표 아이콘): 게임패드 입력을 위 화면으로.
+  - 이 두 버튼은 눌러도 패널이 닫히지 않고, 누른 버튼 옆에 설명이 잠깐 떴다 사라집니다(1.28).
 - 오른쪽 아래:
   - **볼륨 동기화: 켜짐/꺼짐** 글자 버튼(Duo Vol Sync 가 설치되어 있을 때만, 아래 부록 참고).
   - **회전 모드** 아이콘 버튼. 자동은 회전 화살표 아이콘, 강제 가로는 누운 기기 + 자물쇠, 강제 세로는 선 기기 + 자물쇠입니다.
@@ -425,6 +426,7 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
   - **Top screen recents** (a two-screen device with the top screen drawn bold): system recents on the top screen, gamepad input moved to
     the top screen.
   - **Focus to top** (a gamepad with an up arrow): moves gamepad input to the top screen.
+  - Neither of these two buttons closes the panel; a label appears next to the pressed button for a moment (1.28).
 - At the bottom right:
   - The **rotation mode** icon button: rotating arrows for Auto, a device lying down with a lock for Landscape, a device standing up with a
     lock for Portrait. Each press goes to the next mode. The panel stays open: if the orientation does not change only the icon changes,

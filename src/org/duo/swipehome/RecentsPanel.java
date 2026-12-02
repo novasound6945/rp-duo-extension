@@ -530,10 +530,10 @@ final class RecentsPanel {
         title.setTextColor(Color.WHITE);
         // 1.25: "위 화면 최근 앱"도 아이콘 버튼(두 화면 기기에서 위 화면만 굵게 + 겹친 카드). 글은 contentDescription 에만.
         ImageView recentsTop = iconButton(R.drawable.ic_recents_top, ctx.getString(R.string.panel_recents_top),
-                v -> { hide("button recents-top"); svc.panelRecentsTop(); });
+                v -> { svc.panelRecentsTop(); showLabel(v, LABEL_SHORT_MS); });
         // 1.25: "포커스 위로"도 아이콘 버튼(게임패드 + 위 화살표). 글은 contentDescription 에만.
         ImageView focusTop = iconButton(R.drawable.ic_focus_top, ctx.getString(R.string.panel_focus_top),
-                v -> { hide("button focus-top"); svc.focusTopDisplay("panel"); });
+                v -> { svc.focusTopDisplay("panel"); showLabel(v, LABEL_SHORT_MS); });
         // 패널은 여기서 닫지 않는다. 화면이 실제로 돌면 회전 처리에서 닫히고, 방향이 그대로면(예: 이미 가로인데
         // 자동 → 강제 가로) 열린 채 글자만 바뀐다.
         // 1.25: 화면이 실제로 돌아 패널이 닫히면 회전이 자리 잡은 뒤 새 방향으로 다시 연다(svc.panelCycleRotation 의 예약).
