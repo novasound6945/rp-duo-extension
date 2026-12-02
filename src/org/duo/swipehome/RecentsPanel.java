@@ -727,15 +727,24 @@ final class RecentsPanel {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView iv = new ImageView(ctx);
-        box.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
         TextView name = new TextView(ctx);
         name.setTextColor(Color.WHITE);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER_HORIZONTAL);
-        name.setPadding(0, dp(6), 0, 0);
-        box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // 위 화면 앱은 이름 → 아이콘, 아래 화면 앱은 아이콘 → 이름: 두 아이콘이 바꾸기 버튼에 붙고 이름이 바깥에 온다.
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (top) {
+            name.setPadding(0, 0, 0, dp(6));
+            box.addView(name, nlp);
+            box.addView(iv, ilp);
+        } else {
+            name.setPadding(0, dp(6), 0, 0);
+            box.addView(iv, ilp);
+            box.addView(name, nlp);
+        }
         if (top) { swapTopIcon = iv; swapTopName = name; swapTopBox = box; }
         else { swapBottomIcon = iv; swapBottomName = name; swapBottomBox = box; }
         return box;
