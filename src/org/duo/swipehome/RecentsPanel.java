@@ -117,8 +117,20 @@ final class RecentsPanel {
     }
 
     /** b 위에 라벨을 띄운다. ms > 0 이면 그 뒤 사라진다(그때 게임패드 포커스가 b 에 있으면 남긴다). */
-    void showLabel(View b, long ms) {
+    void showLabel(View b, long ms) { showLabel(b, ms, 0); }
+
+    /**
+     * 버튼 레이아웃이 끝나지 않았으면(설정 변경 뒤 다시 그린 직후) 끝난 뒤에 놓는다. 1.28 사용자 보고: 화면이 돌지 않는 '→ 자동' 전환에서
+     * 다시 그린 직후의 위치(버튼 하나만큼 아래)를 읽어 라벨이 화면 밖에 놓였다. 다음 프레임으로 미뤄 최대 LABEL_LAYOUT_TRIES 번.
+     */
+    static final int LABEL_LAYOUT_TRIES = 6;
+
+    void showLabel(View b, long ms, int tries) {
         if (b == null || labelLayer == null || !showing || b.getVisibility() != View.VISIBLE || b.getWindowToken() == null) return;
+        if ((b.isLayoutRequested() || !b.isLaidOut() || labelLayer.isLayoutRequested()) && tries < LABEL_LAYOUT_TRIES) {
+            b.postOnAnimation(() -> showLabel(b, ms, tries + 1));
+            return;
+        }
         CharSequence text = b.getContentDescription();
         if (text == null || text.length() == 0) return;
         TextView t = labels.get(b);
@@ -143,9 +155,12 @@ final class RecentsPanel {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int w = t.getMeasuredWidth(), h = t.getMeasuredHeight();
         int[] bl = new int[2], ll = new int[2];
-        b.getLocationInWindow(bl);
+        // 버튼 자체의 회전·이동 효과는 빼고 잰다: 회전 버튼은 모드가 바뀔 때 -90도에서 돌아 들어오는데, getLocationInWindow 는
+        // 돌아간 모서리를 돌려줘 라벨이 버튼 하나만큼 아래(화면 밖)로 갔다(1.28 '→ 자동' 라벨 안 뜸). 부모 위치 + 레이아웃 위치로.
+        View parent = (View) b.getParent();
+        parent.getLocationInWindow(bl);
         labelLayer.getLocationInWindow(ll);
-        int bx = bl[0] - ll[0], by = bl[1] - ll[1];
+        int bx = bl[0] + b.getLeft() - ll[0], by = bl[1] + b.getTop() - ll[1];
         int W = labelLayer.getWidth(), m = dp(4);
         int cx = bx + b.getWidth() / 2;
         int x, y;
@@ -160,6 +175,8 @@ final class RecentsPanel {
             y = by + (b.getHeight() - h) / 2;
         }
         x = Math.max(m, Math.min(x, W - w - m));
+        int LH = labelLayer.getHeight();
+        if (LH > 0) y = Math.max(m, Math.min(y, LH - h - m));   // 화면 안으로
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
         lp.leftMargin = x;
@@ -173,6 +190,7 @@ final class RecentsPanel {
         t.animate().cancel();
         t.animate().alpha(1f).setDuration(LABEL_FADE_MS).start();
         lastLabel = text.toString();
+        svc.L("panel label: " + lastLabel + (ms > 0 ? " " + ms + "ms" : " (focus)") + " at " + x + "," + y);
         Runnable old = labelTimers.remove(b);
         if (old != null) svc.handler.removeCallbacks(old);
         if (ms > 0) {
@@ -194,7 +212,14 @@ final class RecentsPanel {
     }
 
     /** 모두 바로 지운다(닫기·다시 그리기·회전). */
-    void clearLabels() {
+    void clearLabels() { clearLabels(null); }
+
+    void clearLabels(String why) {
+        if (why != null) {
+            int n = 0;
+            for (TextView t : labels.values()) if (t.getParent() != null) n++;
+            if (n > 0) svc.L("panel labels cleared (" + why + ") n=" + n);
+        }
         helpShowing = false;
         svc.handler.removeCallbacks(helpEnd);
         for (Runnable r : labelTimers.values()) svc.handler.removeCallbacks(r);
@@ -676,7 +701,7 @@ final class RecentsPanel {
         if (!attached || !showing) return;
         showing = false;
         setFocusPref(null);
-        clearLabels();
+        clearLabels("hide");
         svc.cancelPanelReopen("panel closed (" + why + ")");
         if (status != null) status.stopLive();
         svc.L("recents panel hiding d" + displayId + " (" + why + ")");
@@ -703,7 +728,7 @@ final class RecentsPanel {
         if (!attached) return;
         boolean was = showing;
         showing = false;
-        clearLabels();
+        clearLabels("hideNow");
         if (status != null) status.stopLive();
         col.animate().cancel();
         scrim.animate().cancel();
@@ -718,7 +743,7 @@ final class RecentsPanel {
     void removeNow(String why) {
         if (!attached) return;
         svc.cancelPanelReopen("panel removed (" + why + ")");
-        clearLabels();
+        clearLabels("removeNow");
         labels.clear();
         labelLayer = null;
         attached = false;
@@ -901,7 +926,7 @@ final class RecentsPanel {
      *           오른쪽 아래 = 회전 모드, 볼륨 동기화.
      */
     void rebuildSide() {
-        clearLabels();
+        clearLabels("rebuildSide");
         side.removeAllViews();
         firstItem = null;
         int W = side.getWidth(), H = side.getHeight();
