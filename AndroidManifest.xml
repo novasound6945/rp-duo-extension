@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.duo.swipehome"
-    android:versionCode="24"
-    android:versionName="1.22">
+    android:versionCode="25"
+    android:versionName="1.23">
 
     <!-- 패키지 가시성(targetSdk 30+): 기본 HOME / SECONDARY_HOME 질의용.
          org.duo.volsync: 볼륨 동기화 단독 앱 Duo Vol Sync 의 Provider(리모컨)를 찾기 위함.
          그 Provider 는 권한 대신 실행 중 서명 검사로 같은 키로 서명된 호출자만 받는다(공유 권한 없음 →
          키가 달라도 두 앱 설치는 막히지 않고, 패널의 볼륨 버튼만 숨는다). -->
+    <!-- 최근 앱 패널 상태 줄(1.23): 와이파이 연결 여부를 읽는다(SSID 는 읽지 않음) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <queries>
         <package android:name="org.duo.volsync" />
         <!-- 최근 앱 패널: 실행 가능한 앱의 실행 인텐트·이름·아이콘을 읽는다 -->
@@ -32,7 +35,7 @@
         android:icon="@drawable/ic_launcher"
         android:allowBackup="false">
 
-        <!-- 설정 화면 (1.22): 접근성 상태, 기능 스위치, 강제 세로, 배경화면 -->
+        <!-- 설정 화면 (1.22): 접근성 상태, 기능 스위치, 회전 모드, 배경화면 -->
         <activity
             android:name=".SettingsActivity"
             android:label="@string/app_name"
@@ -84,7 +87,7 @@
 
         <service
             android:name=".ForcePortraitTileService"
-            android:label="@string/tile_force_portrait"
+            android:label="@string/tile_rotation"
             android:icon="@drawable/ic_force_portrait"
             android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">

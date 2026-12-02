@@ -35,7 +35,7 @@ import java.util.List;
  * 아래 화면(보조 화면) '최근 앱' 패널 (1.13, 1.14).
  * 시스템 최근 앱 화면은 런처가 위 화면에만 그리므로, 서비스가 기록한 '최근 쓴 앱' 목록을 그 화면에 직접 그린다.
  * 항목을 누르면 그 앱을 이 화면에 연다(위 화면에서 돌던 태스크면 이 화면으로 옮겨 온다).
- * 1.14: 기능 버튼 줄(위 화면 최근 앱 / 포커스 위로 / 강제 세로), 게임패드 조작, 아래에서 올라오는 애니메이션.
+ * 1.14: 기능 버튼 줄(위 화면 최근 앱 / 포커스 위로 / 회전 모드), 게임패드 조작, 아래에서 올라오는 애니메이션.
  */
 final class RecentsPanel {
     static final long IN_MS = 200;
@@ -52,7 +52,10 @@ final class RecentsPanel {
     LinearLayout col;
     LinearLayout buttons;
     GridLayout grid;
-    TextView fpButton;
+    /** 1.23: 회전 모드 버튼 (1.22 까지는 강제 세로 토글) */
+    TextView rotButton;
+    /** 1.23: 맨 위 줄의 시계·와이파이·배터리 */
+    PanelStatusBar status;
     /** 1.20: 볼륨 동기화 켬/끔 버튼 (1.21: 단독 앱 Duo Vol Sync 의 리모컨) */
     TextView vsButton;
     TextView btnRecentsTop, btnFocusTop;
@@ -77,6 +80,16 @@ final class RecentsPanel {
 
     int rotation() {
         try { return ctx.getDisplay().getRotation(); } catch (RuntimeException e) { return Surface.ROTATION_0; }
+    }
+
+    /**
+     * 숨긴 내용을 내려 둘 거리: 화면의 긴 변. 숨긴 직후 화면이 돌아 높이가 커져도(가로 960 → 세로 1280)
+     * 내용이 화면 안에 남지 않게 한다(1.23 기기 확인: 회전 버튼으로 세로가 되자 아래 320px 에 패널이 남아 보였다).
+     */
+    int parkOffset() {
+        DisplayMetrics m = new DisplayMetrics();
+        try { ctx.getDisplay().getRealMetrics(m); } catch (RuntimeException e) { return dp(1400); }
+        return Math.max(m.widthPixels, m.heightPixels);
     }
 
     int screenHeight() {
@@ -166,12 +179,15 @@ final class RecentsPanel {
         svc.volRemote.refresh(this::updateButtons);   // 1.21 비동기로 볼륨 동기화 상태 읽기
         if (showing) {
             updateButtons();
+            if (status != null) status.refresh();
             rebuild();
             svc.L("recents panel refreshed d" + displayId + " (" + why + ")");
             return;
         }
         showing = true;
         shownRotation = rotation();
+        // 1.23: 미리 그려 둔 상태 줄 값을 보이기 직전에 한 번 맞추고, 보이는 동안만 실시간 갱신을 건다.
+        if (status != null) { status.refresh(); status.startLive(); }
         setActive(true);
         updateButtons();
         // 대기 중에 미리 만들어 둔 목록을 그대로 쓴다. 띄울 때 아이콘을 새로 만들면 첫 프레임이 늦어
@@ -218,7 +234,7 @@ final class RecentsPanel {
         title.setTextColor(Color.WHITE);
         TextView recentsTop = pillButton(ctx.getString(R.string.panel_recents_top), v -> { hide("button recents-top"); svc.panelRecentsTop(); });
         TextView focusTop = pillButton(ctx.getString(R.string.panel_focus_top), v -> { hide("button focus-top"); svc.focusTopDisplay("panel"); });
-        fpButton = pillButton(ctx.getString(R.string.panel_force_portrait), v -> { hide("button force-portrait"); svc.panelToggleForcePortrait(); });
+        rotButton = pillButton(ctx.getString(R.string.panel_rotation_auto), v -> { hide("button rotation"); svc.panelCycleRotation(); });
         // 누르면 볼륨 동기화를 켜거나 끈다. 패널은 닫지 않고 글자만 바꾼다(상태를 바로 볼 수 있게).
         // 1.21: 실제 켜고 끄기는 단독 앱 Duo Vol Sync 가 한다. 리모컨 호출은 백그라운드에서, 결과로 글자만 갱신.
         vsButton = pillButton(ctx.getString(R.string.panel_volume_sync), v -> svc.volRemote.toggle(this::updateButtons));
@@ -231,14 +247,17 @@ final class RecentsPanel {
             title.setTextColor(0xFFBDBDBD);
             title.setGravity(Gravity.CENTER_HORIZONTAL);
             col.setPadding(0, dp(10), 0, 0);
-            col.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            // 1.23: 제목 줄 양옆에 시계(왼쪽), 와이파이·배터리(오른쪽). 여백은 좌우 칸과 같은 EDGE_DP + 칸 안쪽 여백.
+            status = new PanelStatusBar(svc, ctx, svc.handler);
+            col.addView(status.build(title, dp(EDGE_DP + 6)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             side = new FrameLayout(ctx);
             col.addView(side, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             updateButtons();
         } else {
         // 위쪽 줄: 제목
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        col.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        status = new PanelStatusBar(svc, ctx, svc.handler);
+        col.addView(status.build(title, 0), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 기능 버튼 줄
         buttons = new LinearLayout(ctx);
@@ -248,7 +267,7 @@ final class RecentsPanel {
         blp.rightMargin = dp(10);
         buttons.addView(recentsTop, blp);
         buttons.addView(focusTop, new LinearLayout.LayoutParams(blp));
-        buttons.addView(fpButton, new LinearLayout.LayoutParams(blp));
+        buttons.addView(rotButton, new LinearLayout.LayoutParams(blp));
         buttons.addView(vsButton, new LinearLayout.LayoutParams(blp));
         col.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         updateButtons();
@@ -283,7 +302,7 @@ final class RecentsPanel {
         lp.windowAnimations = 0;   // 시스템 창 애니메이션 없이 우리 애니메이션만
 
         // 대기 위치: 화면 아래 밖, 바탕 투명
-        col.setTranslationY(screenHeight());
+        col.setTranslationY(parkOffset());
         scrim.setAlpha(0f);
         try {
             wm.addView(root, lp);
@@ -292,6 +311,7 @@ final class RecentsPanel {
             showing = false;
             svc.L("recents panel window ready d" + displayId + " (idle)");
             root.post(this::rebuild);   // 대기 중에 미리 그려 둔다
+            if (status != null) status.refresh();   // 상태 줄도 대기 중에 한 번 채워 둔다(보일 때 다시 맞춤)
             // 화면이 돌아 크기가 바뀌면 대기 중에 다시 그려 둔다
             root.addOnLayoutChangeListener((v, l, t, r2, b, ol, ot, or2, ob) -> {
                 if ((r2 - l) != (or2 - ol) || (b - t) != (ob - ot)) {
@@ -324,16 +344,19 @@ final class RecentsPanel {
     void hide(String why) {
         if (!attached || !showing) return;
         showing = false;
+        if (status != null) status.stopLive();
         svc.L("recents panel hiding d" + displayId + " (" + why + ")");
         svc.applyStrip(displayId);
         final PanelRoot r = root;
         col.animate().cancel();
         scrim.animate().cancel();
         scrim.animate().alpha(0f).setDuration(OUT_MS).start();
+        // 움직이는 거리는 지금 화면 높이까지(1.22 와 같은 속도), 끝난 뒤 화면의 긴 변 위치로 옮겨 둔다(그 뒤 세로로 돌아도 안 보이게).
         col.animate().translationY(Math.max(screenHeight(), dp(400))).setDuration(OUT_MS)
                 .setInterpolator(new AccelerateInterpolator())
                 .withEndAction(() -> {
                     if (!showing && root == r) {
+                        col.setTranslationY(parkOffset());
                         setActive(false);
                         svc.L("recents panel idle d" + displayId);
                     }
@@ -346,9 +369,10 @@ final class RecentsPanel {
         if (!attached) return;
         boolean was = showing;
         showing = false;
+        if (status != null) status.stopLive();
         col.animate().cancel();
         scrim.animate().cancel();
-        col.setTranslationY(screenHeight());
+        col.setTranslationY(parkOffset());
         scrim.setAlpha(0f);
         setActive(false);
         svc.applyStrip(displayId);
@@ -371,15 +395,19 @@ final class RecentsPanel {
         side = null;
         btnRecentsTop = null;
         btnFocusTop = null;
-        fpButton = null;
+        if (status != null) status.stopLive();
+        status = null;
+        rotButton = null;
         vsButton = null;
         firstItem = null;
         svc.L("recents panel removed d" + displayId + " (" + why + ")");
     }
 
     void updateButtons() {
-        if (fpButton == null) return;
-        fpButton.setText(ctx.getString(svc.forcePortrait != -100 ? R.string.panel_force_portrait_on : R.string.panel_force_portrait_off));
+        if (rotButton == null) return;
+        String mode = SwipeHomeService.rotationMode(ctx);
+        rotButton.setText(ctx.getString(SwipeHomeService.MODE_LANDSCAPE.equals(mode) ? R.string.panel_rotation_landscape
+                : SwipeHomeService.MODE_PORTRAIT.equals(mode) ? R.string.panel_rotation_portrait : R.string.panel_rotation_auto));
         if (vsButton != null) {
             // 단독 앱이 없거나 Provider 가 안 잡히면 숨긴다. 읽기 전에는 마지막으로 알던 값.
             Boolean on = svc.volRemote.lastEnabled;
@@ -512,7 +540,7 @@ final class RecentsPanel {
      * 가운데 폭(화면 너비의 약 1/3)을 비우고 양쪽 가장자리에 칸을 만든다. 엄지 기준점(각 가장자리, 높이 55%)에서
      * 가까운 칸부터 정렬해, 최근 앱 순서대로 왼쪽·오른쪽을 번갈아 채운다. 넘치는 앱은 보이지 않는다(칸 수까지만).
      * 기능 버튼: 왼쪽 아래 = 위 화면 최근 앱, 포커스 위로 (둘 다 위 화면으로 가는 버튼, 왼쪽 D패드 쪽),
-     *           오른쪽 아래 = 강제 세로, 볼륨 동기화.
+     *           오른쪽 아래 = 회전 모드, 볼륨 동기화.
      */
     void rebuildSide() {
         side.removeAllViews();
@@ -574,7 +602,7 @@ final class RecentsPanel {
         // 버튼: 아래 좌우 모서리
         addSideButton(btnFocusTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(4));
         addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(8) + bh);
-        addSideButton(fpButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(4));
+        addSideButton(rotButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(4));
         addSideButton(vsButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(8) + bh);
         if (firstItem != null && !root.isInTouchMode()) firstItem.requestFocus();
     }

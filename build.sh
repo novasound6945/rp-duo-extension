@@ -1,5 +1,5 @@
 #!/bin/bash
-# Duo Swipe Home - build without Gradle (aapt2 / javac / d8 / apksigner).
+# Home Extension (formerly Duo Swipe Home) - build without Gradle (aapt2 / javac / d8 / apksigner).
 #
 # Output:
 #   out/duo-swipe-home.apk          normal build (includes res-local/ if it exists)

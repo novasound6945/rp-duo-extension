@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 강제 세로: 세로로 선 기기 + 잠금 표시 (단색) -->
+<!-- 회전 모드 타일 아이콘(1.22 까지 강제 세로): 세로로 선 기기 + 잠금 표시 (단색) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">

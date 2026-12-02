@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Duo Swipe Home 앱 아이콘: 두 화면(위·아래) + 아래 화면의 위로 쓸기 표시와 홈 핸들 -->
+<!-- 홈 익스텐션(Home Extension) 앱 아이콘: 두 화면(위·아래) + 아래 화면의 위로 쓸기 표시와 홈 핸들 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp" android:height="48dp"
     android:viewportWidth="48" android:viewportHeight="48">

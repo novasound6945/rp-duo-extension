@@ -20,16 +20,18 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * 설정 화면 (1.22): 접근성 서비스 상태, 기능 스위치 다섯 개, 강제 세로, 배경화면, 버전.
+ * 설정 화면 (1.22): 접근성 서비스 상태, 기능 스위치 다섯 개, 회전 모드(1.23), 배경화면, 버전.
  *
  * 스위치 값은 Features(prefs "duo")에 쓰기만 한다. 서비스는 같은 프로세스에서 prefs 변경 알림을 받아 바로 따라간다.
- * 이 화면도 prefs 변경을 듣고 있어서, 타일·패널·dump 로 바뀐 값(강제 세로 포함)을 열려 있는 동안 따라 보여 준다.
+ * 이 화면도 prefs 변경을 듣고 있어서, 타일·패널·dump 로 바뀐 값(회전 모드 포함)을 열려 있는 동안 따라 보여 준다.
  */
 public class SettingsActivity extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
     static final int[][] FEATURE_TEXT = {
@@ -43,7 +45,10 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
     SharedPreferences sp;
     TextView serviceState, serviceHelp;
     final Switch[] featureSwitches = new Switch[Features.KEYS.length];
-    Switch fpSwitch;
+    static final String[] ROTATION_MODES = {
+            SwipeHomeService.MODE_AUTO, SwipeHomeService.MODE_LANDSCAPE, SwipeHomeService.MODE_PORTRAIT};
+    RadioGroup rotationGroup;
+    final RadioButton[] rotationButtons = new RadioButton[ROTATION_MODES.length];
     /** 화면을 값에 맞추는 중(이때 스위치 리스너는 아무것도 쓰지 않는다). */
     boolean updating;
 
@@ -95,19 +100,45 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
             featureSwitches[i] = sw;
         }
 
-        // 3) 강제 세로 (타일·패널 버튼과 같은 상태. 서비스가 꺼져 있거나 강제 가로가 켜져 있으면 거부)
-        View gap = new View(this);
-        col.addView(gap, new LinearLayout.LayoutParams(1, dp(8)));
-        fpSwitch = addSwitch(col, R.string.force_portrait_title, R.string.force_portrait_desc);
-        fpSwitch.setOnCheckedChangeListener((CompoundButton v, boolean on) -> {
+        // 3) 회전 모드 (타일·패널 버튼과 같은 상태. 서비스가 꺼져 있거나, 강제 세로인데 레트로이드 '강제 가로'가 켜져 있으면 거부)
+        TextView rmTitle = new TextView(this);
+        rmTitle.setText(R.string.rotation_mode_title);
+        rmTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        LinearLayout.LayoutParams rtlp = matchWrap();
+        rtlp.topMargin = dp(18);
+        col.addView(rmTitle, rtlp);
+        TextView rmDesc = new TextView(this);
+        rmDesc.setText(R.string.rotation_mode_desc);
+        rmDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        rmDesc.setAlpha(0.7f);
+        rmDesc.setPadding(0, 0, dp(64), 0);
+        col.addView(rmDesc, matchWrap());
+        rotationGroup = new RadioGroup(this);
+        rotationGroup.setOrientation(RadioGroup.VERTICAL);
+        for (int i = 0; i < ROTATION_MODES.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setText(SwipeHomeService.rotationModeLabel(this, ROTATION_MODES[i]));
+            rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            rb.setMinHeight(dp(44));
+            rotationGroup.addView(rb, matchWrap());
+            rotationButtons[i] = rb;
+        }
+        rotationGroup.setOnCheckedChangeListener((RadioGroup g, int id) -> {
             if (updating) return;
+            String mode = null;
+            for (int i = 0; i < ROTATION_MODES.length; i++) if (rotationButtons[i].getId() == id) mode = ROTATION_MODES[i];
+            if (mode == null) return;
             SwipeHomeService s = SwipeHomeService.instance;
-            String refused = s == null ? getString(R.string.enable_service_first) : s.setForcePortrait(on, "settings");
+            String refused = s == null ? getString(R.string.enable_service_first) : s.setRotationMode(mode, "settings");
             if (refused != null) {
                 Toast.makeText(getApplicationContext(), refused, Toast.LENGTH_LONG).show();
                 refreshSwitches();
             }
         });
+        LinearLayout.LayoutParams rglp = matchWrap();
+        rglp.topMargin = dp(4);
+        col.addView(rotationGroup, rglp);
 
         // 4) 배경화면
         Button wp = new Button(this);
@@ -171,7 +202,10 @@ public class SettingsActivity extends Activity implements SharedPreferences.OnSh
         for (int i = 0; i < Features.KEYS.length; i++) {
             featureSwitches[i].setChecked(sp.getBoolean(Features.KEYS[i], Features.defaultOf(Features.KEYS[i])));
         }
-        fpSwitch.setChecked(SwipeHomeService.forcePortraitOrientation(this) != -100);
+        String mode = SwipeHomeService.rotationMode(this);
+        for (int i = 0; i < ROTATION_MODES.length; i++) {
+            if (ROTATION_MODES[i].equals(mode)) rotationGroup.check(rotationButtons[i].getId());
+        }
         updating = false;
     }
 

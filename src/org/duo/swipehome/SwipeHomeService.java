@@ -68,7 +68,7 @@ public class SwipeHomeService extends AccessibilityService {
     //                 위 화면은 전체 화면(몰입) 앱이 아닐 때 센서를 따라 돌린다(1px 감시 창의 FULL_SENSOR).
     //                 홈뿐 아니라 일반 앱에서도 계속 요구해서, 홈으로 돌아올 때 런처가 잠깐 가로로 돌리는 일이 없다.
     //                 전체 화면 앱(게임·전체 화면 영상)에서는 요구를 풀어 앱이 정한 방향을 따른다.
-    //                 끄면 우리 창은 방향을 요구하지 않는다. 강제 세로가 켜져 있으면 이 스위치와 상관없이 두 화면을 세로로 맞춘다.
+    //                 끄면 우리 창은 방향을 요구하지 않는다. 회전 모드가 강제 가로·세로면 이 스위치와 상관없이 그 방향으로 맞춘다.
     //   autoHeal      위 화면 내비 바가 '숨김 → 보임'으로 바뀔 때 굳은 띠 풀기를 자동으로 한 번 실행. 끄면 아이콘·dump 로만.
     //   pipClose      아래 화면(display 0 이 아닌 화면)에 PIP 창이 보이면 그 오른쪽 위 모서리 안쪽에 작은 ✕ 버튼을 붙인다.
     //                 이 펌웨어는 PIP 터치 처리(WMShell PipTouchHandler / pip_input_consumer / pip-resize 제스처 모니터)가
@@ -122,56 +122,109 @@ public class SwipeHomeService extends AccessibilityService {
     static final int PIP_BTN_DP = 36;
     static final int PIP_BTN_MARGIN_DP = 6;
 
-    // ---- 강제 세로 (빠른 설정 타일 ForcePortraitTileService, 1.8)
+    // ---- 회전 모드 (1.23): 자동 → 강제 가로 → 강제 세로. 1.8~1.22 의 '강제 세로' 토글을 넓힌 것.
+    //   조작하는 곳(패널 버튼, 빠른 설정 타일 ForcePortraitTileService, 설정 화면, dump)은 모두 prefs 의 rotation_mode 를 쓴다.
+    //   강제 모드는 우리 오버레이 창의 방향 요구로 위 화면을 고정하고(1px 감시 창), 아래 화면은 위 화면 회전을 따른다.
+    //   회전 통일 스위치와 상관없이 적용된다.
     static final String PREFS = Features.PREFS;
+    static final String PREF_ROT_MODE = "rotation_mode";
+    static final String MODE_AUTO = "auto";
+    static final String MODE_LANDSCAPE = "landscape";
+    static final String MODE_PORTRAIT = "portrait";
+    /** 1.22 까지의 강제 세로 켜짐 여부(옮겨 오기용, 이후에도 강제 세로 여부와 같게 써 둔다). */
     static final String PREF_FP_ON = "force_portrait_on";
+    /** 강제 세로 방향(PORTRAIT / REVERSE_PORTRAIT). 강제 세로로 바꾸는 순간의 자세로 정한다. */
     static final String PREF_FP_ORIENT = "force_portrait_orient";
 
-    /** 저장된 강제 세로 방향. 꺼져 있으면 -100. */
-    static int forcePortraitOrientation(Context c) {
-        android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (!sp.getBoolean(PREF_FP_ON, false)) return -100;
-        return sp.getInt(PREF_FP_ORIENT, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+    static boolean isRotationMode(String m) {
+        return MODE_AUTO.equals(m) || MODE_LANDSCAPE.equals(m) || MODE_PORTRAIT.equals(m);
+    }
+
+    /** 저장된 회전 모드. 키가 없으면 force_portrait_on 에서 옮겨 온다(Features.migrateRotationMode). */
+    static String rotationMode(Context c) {
+        android.content.SharedPreferences sp = Features.prefs(c);
+        String m = sp.getString(PREF_ROT_MODE, MODE_AUTO);
+        return isRotationMode(m) ? m : MODE_AUTO;
+    }
+
+    /** 회전 모드가 강제하는 위 화면 방향. 자동이면 -100. */
+    static int forcedOrientation(Context c) {
+        String m = rotationMode(c);
+        if (MODE_LANDSCAPE.equals(m)) return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        if (MODE_PORTRAIT.equals(m)) {
+            return Features.prefs(c).getInt(PREF_FP_ORIENT, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+        return -100;
+    }
+
+    /** 레트로이드 자체 '강제 가로'(Settings.System force_landscape) 값. */
+    int retroidForceLandscape() {
+        return Settings.System.getInt(getContentResolver(), "force_landscape", 0);
     }
 
     /**
-     * 강제 세로 켬/끔. 켤 때 레트로이드 '강제 가로'(Settings.System force_landscape)가 켜져 있으면 거부.
-     * 방향은 켜는 순간 자세로: 센서 2(반대로 세움) → REVERSE_PORTRAIT, 그 밖 → PORTRAIT.
+     * 회전 모드를 바꾼다. 강제 세로는 레트로이드 '강제 가로'가 켜져 있으면 거부(두 요구가 부딪힌다).
+     * 강제 가로·자동은 늘 허용. 강제 세로 방향은 바꾸는 순간 자세로: 센서 2(반대로 세움) → REVERSE_PORTRAIT, 그 밖 → PORTRAIT.
      * 반환: 사용자에게 보일 거부 사유, 성공이면 null.
      */
-    String setForcePortrait(boolean on, String why) {
-        android.content.SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (on) {
-            int fl = Settings.System.getInt(getContentResolver(), "force_landscape", 0);
+    String setRotationMode(String mode, String why) {
+        if (!isRotationMode(mode)) return null;
+        android.content.SharedPreferences.Editor e = Features.prefs(this).edit();
+        if (MODE_PORTRAIT.equals(mode)) {
+            int fl = retroidForceLandscape();
             if (fl != 0) {
-                L("force portrait refused: force_landscape=" + fl + " (" + why + ")");
+                L("rotation mode portrait refused: force_landscape=" + fl + " (" + why + ")");
                 return getString(R.string.force_landscape_first);
             }
             int orient = posture.sensorValue == 2
                     ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-            sp.edit().putBoolean(PREF_FP_ON, true).putInt(PREF_FP_ORIENT, orient).apply();
-            L("force portrait ON " + orientationName(orient) + " sensor=" + posture.sensorValue + " (" + why + ")");
-        } else {
-            sp.edit().putBoolean(PREF_FP_ON, false).apply();
-            L("force portrait OFF (" + why + ")");
+            e.putInt(PREF_FP_ORIENT, orient);
         }
-        forcePortrait = forcePortraitOrientation(this);
+        e.putString(PREF_ROT_MODE, mode).putBoolean(PREF_FP_ON, MODE_PORTRAIT.equals(mode)).apply();
+        forcedOrient = forcedOrientation(this);
+        L("rotation mode " + mode + " -> " + (forcedOrient == -100 ? "no forced orientation" : orientationName(forcedOrient))
+                + " sensor=" + posture.sensorValue + " (" + why + ")");
         if (healer != null) healer.applyHomeRotation();
         applyAllStrips();
         try {
             android.service.quicksettings.TileService.requestListeningState(this,
                     new ComponentName(this, ForcePortraitTileService.class));
         } catch (RuntimeException ignored) { }
+        refreshPanels();
         return null;
     }
 
-    /** 지금 적용 중인 강제 세로 방향(-100 = 꺼짐). 메인 스레드. */
-    int forcePortrait = -100;
+    /**
+     * 다음 모드로: 자동 → 강제 가로 → 강제 세로 → 자동. 레트로이드 '강제 가로'가 켜져 있으면 강제 세로를 건너뛰고 자동으로.
+     * 반환: 사용자에게 보일 안내(건너뜀·거부), 없으면 null.
+     */
+    String cycleRotationMode(String why) {
+        String cur = rotationMode(this);
+        String next = MODE_AUTO.equals(cur) ? MODE_LANDSCAPE : MODE_LANDSCAPE.equals(cur) ? MODE_PORTRAIT : MODE_AUTO;
+        if (MODE_PORTRAIT.equals(next) && retroidForceLandscape() != 0) {
+            L("rotation mode cycle: skip portrait (force_landscape on) (" + why + ")");
+            String r = setRotationMode(MODE_AUTO, why);
+            return r != null ? r : getString(R.string.rotation_skip_portrait);
+        }
+        return setRotationMode(next, why);
+    }
+
+    /** 모드 이름(화면 표시용). */
+    static String rotationModeLabel(Context c, String mode) {
+        return c.getString(MODE_LANDSCAPE.equals(mode) ? R.string.rotation_landscape
+                : MODE_PORTRAIT.equals(mode) ? R.string.rotation_portrait : R.string.rotation_auto);
+    }
+
+    /** 지금 적용 중인 강제 방향(-100 = 자동). 메인 스레드. */
+    int forcedOrient = -100;
 
     /** 시험용: am broadcast -a org.duo.swipehome.DEBUG_POSTURE --ei sensor 0~3 (-1 해제). DUMP 권한(셸)만 보낼 수 있음. */
     static final String ACTION_DEBUG_POSTURE = "org.duo.swipehome.DEBUG_POSTURE";
 
     static final int STRIP_DP = 20;
+    /** 새 창이 그려진 뒤 옛 창을 떼기까지의 여유와, 그려짐을 못 받았을 때의 최대 대기(1.23). */
+    static final long DRAWN_SETTLE_MS = 150;
+    static final long DRAWN_FALLBACK_MS = 1000;
     static final int PILL_W_DP = 100;
     static final int PILL_H_DP = 4;
     static final int SWIPE_DP = 48;
@@ -247,13 +300,15 @@ public class SwipeHomeService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         connected = true;
-        // 기능 스위치와 강제 세로는 띠를 붙이기 전에 읽는다(어떤 창을 붙일지, 어느 방향을 요구할지가 여기서 정해진다).
+        // 기능 스위치와 회전 모드는 띠를 붙이기 전에 읽는다(어떤 창을 붙일지, 어느 방향을 요구할지가 여기서 정해진다).
         android.content.SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String migrated = Features.migrate(sp);
+        String rmMigrated = Features.migrateRotationMode(sp);   // Features.prefs() 를 부르기 전에(기록을 남기려고)
         if (migrated != null) L("prefs migrated (" + migrated + " install): " + Features.summary(this));
+        if (rmMigrated != null) L("rotation mode migrated: " + rmMigrated);
         readFeatures();
         sp.registerOnSharedPreferenceChangeListener(featListener);
-        forcePortrait = forcePortraitOrientation(this);
+        forcedOrient = forcedOrientation(this);
         displayManager = getSystemService(DisplayManager.class);
         displayManager.registerDisplayListener(displayListener, handler);
         for (Display d : displayManager.getDisplays()) {
@@ -265,7 +320,7 @@ public class SwipeHomeService extends AccessibilityService {
         healer.attachMonitor();
         posture.start();
         loadRecent();
-        if (forcePortrait != -100) L("force portrait restored " + orientationName(forcePortrait));
+        if (forcedOrient != -100) L("rotation mode restored " + rotationMode(this) + " " + orientationName(forcedOrient));
         L("service connected, strips=" + strips.size() + " " + Features.summary(this));
     }
 
@@ -319,17 +374,29 @@ public class SwipeHomeService extends AccessibilityService {
                         L("pipact d" + d + " " + act + " -> " + ok);
                         break;
                     }
-                    case "forceportrait": {
-                        String r = setForcePortrait(args.length > 1 && "on".equals(args[1]), "dumpsys");
+                    case "forceportrait": {   // 1.22 까지의 명령: on = portrait, off = (지금 portrait 일 때만) auto
+                        boolean on = args.length > 1 && "on".equals(args[1]);
+                        if (!on && !MODE_PORTRAIT.equals(rotationMode(this))) {
+                            L("forceportrait off: mode is " + rotationMode(this) + ", nothing to do");
+                            break;
+                        }
+                        String r = setRotationMode(on ? MODE_PORTRAIT : MODE_AUTO, "dumpsys");
                         if (r != null) L("forceportrait: " + r);
                         break;
                     }
-                    case "panel": {   // panel show|hide|open <pkg>|focus-top|recents-top|force-portrait
+                    case "rotmode": {   // rotmode auto|landscape|portrait|next
+                        String m = args.length > 1 ? args[1] : "";
+                        String r = "next".equals(m) ? cycleRotationMode("dumpsys")
+                                : isRotationMode(m) ? setRotationMode(m, "dumpsys") : "usage: rotmode auto|landscape|portrait|next";
+                        if (r != null) L("rotmode: " + r);
+                        break;
+                    }
+                    case "panel": {   // panel show|hide|open <pkg>|focus-top|recents-top|rotation
                         Strip st = strips.size() > 0 ? strips.valueAt(0) : null;
                         String sub = args.length > 1 ? args[1] : "show";
                         if (st == null) { L("panel: no secondary display"); break; }
                         // 패널은 띠 창이 있고 패널 스위치가 켜져 있을 때만 연다. 아니면 다음 syncWindows 때 곧바로 닫혀 버린다.
-                        if (("show".equals(sub) || "open".equals(sub)) && !(featRecentsPanel && st.attached)) {
+                        if (("show".equals(sub) || "open".equals(sub)) && !(featGestures && featRecentsPanel && st.attached)) {
                             L("panel " + sub + ": panel disabled (recentsPanel=" + featRecentsPanel + " gestures=" + featGestures + ")");
                             break;
                         }
@@ -340,7 +407,7 @@ public class SwipeHomeService extends AccessibilityService {
                             case "focus-top": focusTopDisplay("dumpsys"); break;
                             case "recents-top": panelRecentsTop(); break;
                             case "recents-top-raw": L("recents-top-raw ok=" + performGlobalAction(GLOBAL_ACTION_RECENTS)); break;
-                            case "force-portrait": panelToggleForcePortrait(); break;
+                            case "rotation": case "force-portrait": panelCycleRotation(); break;
                             case "seed": seedRecent(args.length > 2 ? Integer.parseInt(args[2]) : 8); break;
                             case "unseed": unseedRecent(); break;
                             default: L("panel: unknown " + sub);
@@ -362,8 +429,8 @@ public class SwipeHomeService extends AccessibilityService {
                 + " (live: gestures=" + featGestures + " recentsPanel=" + featRecentsPanel + " rotation=" + featRotation
                 + " autoHeal=" + featAutoHeal + " pipClose=" + featPipClose + ")");
         if (healer != null) healer.dumpState(pw);
-        pw.println("forcePortrait=" + (forcePortrait == -100 ? "off" : orientationName(forcePortrait))
-                + " force_landscape=" + Settings.System.getInt(getContentResolver(), "force_landscape", 0));
+        pw.println("rotationMode=" + rotationMode(this) + " forced=" + (forcedOrient == -100 ? "-" : orientationName(forcedOrient))
+                + " force_landscape=" + retroidForceLandscape());
         posture.dumpState(pw);
         volRemote.dumpState(pw);
         pw.println("recents panel=" + featRecentsPanel
@@ -380,6 +447,9 @@ public class SwipeHomeService extends AccessibilityService {
                     + " seeded=" + seededPkgs.size());
             pw.println("  panel showing=" + (st.panel != null && st.panel.showing) + " attached=" + (st.panel != null && st.panel.attached)
                     + " focusTop=" + focusTopResult);
+            if (st.panel != null && st.panel.status != null) {
+                pw.println("  panel status " + st.panel.status.lastText + " live=" + st.panel.status.live);
+            }
             pw.println("  pip closeButton=" + featPipClose + " pkg=" + st.pipPkg + " bounds=" + st.pipBounds.toShortString()
                     + " button=" + (st.pipBtn != null ? (st.pipLp.x + "," + st.pipLp.y) : "none")
                     + " closing=" + st.pipClosing + " closes=" + st.pipCloses + " last=" + st.pipLastResult);
@@ -694,11 +764,14 @@ public class SwipeHomeService extends AccessibilityService {
         boolean attached;
         /**
          * 띠 창이 없을 때 방향 요구만 맡는 1px 창(터치·포커스 불가, 투명). 띠 창이 있으면 띠 창이 요구한다.
-         * 방향 요구가 필요 없으면(회전 통일·강제 세로 모두 꺼짐) 붙이지 않는다.
+         * 방향 요구가 필요 없으면(회전 통일 꺼짐, 회전 모드 자동) 붙이지 않는다.
          */
         View orientView;
         WindowManager.LayoutParams orientLp;
         boolean panelPending;
+        /** 띠 창 / 1px 방향 창이 붙은 뒤 한 번 그려졌는지(그 뒤라야 WMS 가 그 창의 방향 요구를 센다). */
+        boolean stripDrawn, orientDrawn;
+        int stripGen, orientGen;
         boolean gameOff;
         /** 앞 앱이 전체 화면(내비 바 숨김)인지 — 알약만 숨긴다. 띠 제스처는 그대로. */
         boolean fullscreenFront;
@@ -934,25 +1007,38 @@ public class SwipeHomeService extends AccessibilityService {
         }
 
         /**
-         * 기능 스위치·강제 세로에 맞춰 이 화면의 우리 창을 붙이거나 뗀다(멱등). 마지막에 apply().
+         * 기능 스위치·회전 모드에 맞춰 이 화면의 우리 창을 붙이거나 뗀다(멱등). 마지막에 apply().
          *   띠 창      : 제스처 켜짐일 때
-         *   1px 방향 창: 띠 창이 없고 방향 요구가 필요할 때(회전 통일 또는 강제 세로)
+         *   1px 방향 창: 띠 창이 없고 방향 요구가 필요할 때(회전 통일 또는 회전 모드 강제)
          *   패널 대기 창: 띠 창이 있고 최근 앱 패널 켜짐일 때 (띠가 없으면 패널을 열 길이 없다)
          */
         void syncWindows() {
             if (!alive) return;
-            // 순서: 방향을 요구하는 창이 하나도 없는 틈이 생기지 않게, 새로 요구할 창을 먼저 붙이고 옛 창을 나중에 뗀다.
-            //   제스처 끔: 1px 방향 창 붙임 → 띠 창 뗌 / 제스처 켬: 띠 창 붙임 → 1px 방향 창 뗌.
+            // 순서: 방향을 요구하는 창이 하나도 없는 틈이 생기지 않게, 새로 요구할 창을 먼저 붙이고
+            // 그 창이 '한 번 그려진 뒤'에 옛 창을 뗀다. WMS 는 아직 그려지지 않은 새 창의 방향 요구를 세지 않아서,
+            // 붙인 직후 옛 창을 떼면 그사이 아래 화면 홈(UNSPECIFIED)이 방향을 정해 한 번 돌았다가 돌아왔다(1.23 기기 확인).
+            //   제스처 끔: 1px 방향 창 붙임 → (그려짐) → 띠 창 뗌. 그동안 띠는 터치를 받지 않고 핸들도 숨긴다(enabled()).
+            //   제스처 켬: 띠 창 붙임 → (그려짐) → 1px 방향 창 뗌.
             boolean needOrient = posture.secondaryOrientation() != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-            if (!featGestures && needOrient && orientView == null) attachOrient();
-            if (featGestures && !attached) attachStrip();
-            else if (!featGestures && attached) removeStrip("gestures off");
+            if (featGestures) {
+                if (!attached) attachStrip();
+                boolean keepOrient = needOrient && (!attached || !stripDrawn);
+                if (keepOrient && orientView == null && !attached) attachOrient();
+                else if (!keepOrient && orientView != null) removeOrient();
+            } else {
+                if (needOrient && orientView == null) {
+                    attachOrient();
+                    if (orientView == null && attached) {
+                        // 방향 창을 못 붙였으면 기다릴 창이 없다: 1.22 처럼 띠 창을 바로 뗀다(띠 창이 영영 남지 않게).
+                        L("orient window attach failed d" + displayId + ": remove strip without waiting");
+                        removeStrip("gestures off");
+                    }
+                }
+                if (attached && (!needOrient || orientDrawn)) removeStrip("gestures off");
+                if (!needOrient && orientView != null) removeOrient();
+            }
 
-            boolean wantOrient = !attached && needOrient;
-            if (wantOrient && orientView == null) attachOrient();
-            else if (!wantOrient && orientView != null) removeOrient();
-
-            boolean wantPanel = attached && featRecentsPanel;
+            boolean wantPanel = attached && featGestures && featRecentsPanel;
             if (!wantPanel && panel != null && panel.attached) {
                 panel.removeNow(attached ? "recents panel off" : "gestures off");
             } else if (wantPanel && (panel == null || !panel.attached) && !panelPending) {
@@ -960,7 +1046,7 @@ public class SwipeHomeService extends AccessibilityService {
                 panelPending = true;
                 handler.post(() -> {
                     panelPending = false;
-                    if (alive && attached && featRecentsPanel) panel().ensureWindow();
+                    if (alive && attached && featGestures && featRecentsPanel) panel().ensureWindow();
                 });
             }
             if (!featPipClose) removePipButton();
@@ -975,6 +1061,11 @@ public class SwipeHomeService extends AccessibilityService {
                 lp.screenOrientation = posture.secondaryOrientation();
                 wm.addView(view, lp);
                 attached = true;
+                stripDrawn = false;
+                final int gen = ++stripGen;
+                whenDrawn(view, () -> {
+                    if (alive && attached && gen == stripGen && !stripDrawn) { stripDrawn = true; syncWindows(); }
+                });
                 L("strip attached d" + displayId + " h=" + lp.height + "px");
                 return true;
             } catch (RuntimeException e) {
@@ -993,6 +1084,7 @@ public class SwipeHomeService extends AccessibilityService {
             passthrough = false;
             if (!attached) return;
             attached = false;
+            stripDrawn = false;
             try {
                 wm.removeViewImmediate(view);
             } catch (RuntimeException e) {
@@ -1020,6 +1112,11 @@ public class SwipeHomeService extends AccessibilityService {
                 wm.addView(v, l);
                 orientView = v;
                 orientLp = l;
+                orientDrawn = false;
+                final int gen = ++orientGen;
+                whenDrawn(v, () -> {
+                    if (alive && orientView == v && gen == orientGen && !orientDrawn) { orientDrawn = true; syncWindows(); }
+                });
                 L("orient window attached d" + displayId + " " + orientationName(l.screenOrientation));
             } catch (RuntimeException e) {
                 L("W orient window attach failed d" + displayId + ": " + e);
@@ -1031,7 +1128,23 @@ public class SwipeHomeService extends AccessibilityService {
             try { wm.removeViewImmediate(orientView); } catch (RuntimeException ignored) { }
             orientView = null;
             orientLp = null;
+            orientDrawn = false;
             L("orient window removed d" + displayId);
+        }
+
+        /**
+         * 붙인 창이 처음 그려져 화면에 나간 뒤(프레임 커밋 + 여유 DRAWN_SETTLE_MS) r 을 메인 스레드에서 부른다.
+         * 그려질 일이 없어도 DRAWN_FALLBACK_MS 뒤에는 부른다(옛 창이 영영 안 떨어지는 일이 없게).
+         */
+        void whenDrawn(View v, Runnable r) {
+            final boolean[] done = {false};
+            final Runnable once = () -> { if (!done[0]) { done[0] = true; r.run(); } };
+            try {
+                v.getViewTreeObserver().registerFrameCommitCallback(() -> handler.postDelayed(once, DRAWN_SETTLE_MS));
+            } catch (RuntimeException e) {
+                L("W frame commit callback d" + displayId + ": " + e);
+            }
+            handler.postDelayed(once, DRAWN_FALLBACK_MS);
         }
 
         RecentsPanel panel() {
@@ -1098,7 +1211,7 @@ public class SwipeHomeService extends AccessibilityService {
 
         /** 띠가 터치를 받는지(듀얼 화면 게임이면 끔). */
         boolean enabled() {
-            return !gameOff;
+            return !gameOff && featGestures;
         }
 
         void apply() {
@@ -1461,8 +1574,8 @@ public class SwipeHomeService extends AccessibilityService {
         }
 
         int homeOrientation() {
-            // 강제 세로: 몰입 앱이든, 자동 회전 설정이 꺼져 있든 세로로 고정(레트로이드 '강제 가로'의 세로 판).
-            if (forcePortrait != -100) return forcePortrait;
+            // 회전 모드 강제 가로·세로: 몰입 앱이든, 자동 회전 설정이 꺼져 있든 그 방향으로 고정.
+            if (forcedOrient != -100) return forcedOrient;
             if (!featRotation) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
             if (!posture.autoRotateSetting && homeOverride == null) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
             if (immersiveTop && homeOverride == null) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
@@ -1778,8 +1891,8 @@ public class SwipeHomeService extends AccessibilityService {
 
         /** 아래 화면 띠 창에 줄 screenOrientation. 강제하지 않으면 UNSPECIFIED. */
         int secondaryOrientation() {
-            // 회전 통일이 꺼져 있어도 강제 세로가 켜져 있으면 위 화면(세로 고정)을 따라 세로로 맞춘다.
-            if (!featRotation && forcePortrait == -100) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            // 회전 통일이 꺼져 있어도 회전 모드가 강제 가로·세로면 위 화면(고정됨)을 따라 맞춘다.
+            if (!featRotation && forcedOrient == -100) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
             // 위 화면의 실제 회전을 따라간다(센서 값과 같은 기준: 평소 자세 = 1). 시험용 강제 값이 있으면 그 값.
             int s = override >= 0 ? override : topRotation();
             if (s < 0) s = 1;   // 모르면 평소 자세(위 화면 회전 1 → 아래 화면 0)
@@ -1836,7 +1949,7 @@ public class SwipeHomeService extends AccessibilityService {
             pw.println("posture sensor=" + (sensor == null ? "none" : sensor.getName() + "(type " + sensor.getType() + ")")
                     + " fallback=" + accelFallback + " value=" + sensorValue + " override=" + override + (ignoreSettingForTest ? "(ignoreSetting)" : "")
                     + " sinceSensor=" + (lastSensorTime == 0 ? "never" : (SystemClock.uptimeMillis() - lastSensorTime) + "ms")
-                    + " autoRotateSetting=" + autoRotateSetting + " rotationFeature=" + featRotation + " forcePortrait=" + (forcePortrait != -100)
+                    + " autoRotateSetting=" + autoRotateSetting + " rotationFeature=" + featRotation + " rotationMode=" + rotationMode(SwipeHomeService.this)
                     + " -> secondary " + orientationName(secondaryOrientation()));
         }
     }
@@ -1916,11 +2029,10 @@ public class SwipeHomeService extends AccessibilityService {
 
     // ------------------------------------------------------------------ 패널 기능 버튼 (1.14)
 
-    /** "강제 세로" 버튼: 타일과 같은 토글(거부 사유는 토스트). */
-    void panelToggleForcePortrait() {
-        String r = setForcePortrait(forcePortrait == -100, "panel");
+    /** "회전: …" 버튼: 타일과 같은 순환(건너뜀·거부 안내는 토스트). */
+    void panelCycleRotation() {
+        String r = cycleRotationMode("panel");   // 패널 다시 그리기는 setRotationMode 끝에서 한다
         if (r != null) android.widget.Toast.makeText(getApplicationContext(), r, android.widget.Toast.LENGTH_LONG).show();
-        refreshPanels();
     }
 
     /**

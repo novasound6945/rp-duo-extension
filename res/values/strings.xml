@@ -1,26 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Duo Swipe Home</string>
-    <string name="service_desc">Adds lower-screen gestures (swipe up for home, recent apps panel) and fixes for using both screens. Turn features on or off in the Duo Swipe Home settings screen.</string>
+    <string name="app_name">Home Extension</string>
+    <string name="service_desc">Adds lower-screen gestures (swipe up for home, recent apps panel) and fixes for using both screens. Turn features on or off in the Home Extension settings screen.</string>
     <string name="wp_desc">Plain Duo background that keeps the logo centred in both landscape and portrait</string>
 
     <!-- launcher / tile / wallpaper labels -->
     <string name="heal_label">Clear bar</string>
-    <string name="tile_force_portrait">Force portrait</string>
+    <string name="tile_rotation">Rotation</string>
     <string name="wallpaper_label">Duo wallpaper</string>
 
     <!-- toasts -->
-    <string name="enable_service_first">Turn on Duo Swipe Home in Accessibility first</string>
-    <string name="force_landscape_first">Turn off Force landscape first</string>
+    <string name="enable_service_first">Turn on Home Extension in Accessibility first</string>
+    <string name="force_landscape_first">Turn off Retroid\'s Force landscape first</string>
+    <string name="rotation_skip_portrait">Retroid\'s Force landscape is on, so Portrait is skipped</string>
 
     <!-- recent apps panel (lower screen) -->
     <string name="panel_title">Recent apps</string>
     <string name="panel_empty">No recent apps</string>
     <string name="panel_recents_top">Top screen recents</string>
     <string name="panel_focus_top">Focus to top</string>
-    <string name="panel_force_portrait">Force portrait</string>
-    <string name="panel_force_portrait_on">Force portrait: on</string>
-    <string name="panel_force_portrait_off">Force portrait: off</string>
+    <string name="panel_rotation_auto">Rotation: Auto</string>
+    <string name="panel_rotation_landscape">Rotation: Landscape</string>
+    <string name="panel_rotation_portrait">Rotation: Portrait</string>
     <string name="panel_volume_sync">Volume sync</string>
     <string name="panel_volume_sync_on">Volume sync: on</string>
     <string name="panel_volume_sync_off">Volume sync: off</string>
@@ -29,7 +30,7 @@
     <!-- settings screen -->
     <string name="settings_service_on">Accessibility service: on</string>
     <string name="settings_service_off">Accessibility service: off</string>
-    <string name="settings_service_help">To turn it on: tap Open accessibility settings, choose Duo Swipe Home and turn it on.\nIf that switch is greyed out: in Settings, Apps, Duo Swipe Home (app info), open the menu at the top right and tap \'Allow restricted settings\' first.</string>
+    <string name="settings_service_help">To turn it on: tap Open accessibility settings, choose Home Extension and turn it on.\nIf that switch is greyed out: in Settings, Apps, Home Extension (app info), open the menu at the top right and tap \'Allow restricted settings\' first.</string>
     <string name="settings_open_accessibility">Open accessibility settings</string>
     <string name="settings_features_header">Features</string>
     <string name="feat_gestures_title">Gesture bar and home handle</string>
@@ -42,8 +43,11 @@
     <string name="feat_auto_heal_desc">Clears the translucent bar stuck at the bottom of the top screen. The Clear bar icon always works.</string>
     <string name="feat_pip_close_title">PIP close button</string>
     <string name="feat_pip_close_desc">Adds a close button to picture-in-picture windows on the lower screen.</string>
-    <string name="force_portrait_title">Force portrait</string>
-    <string name="force_portrait_desc">Locks both screens to portrait. Same as the quick settings tile and the panel button.</string>
+    <string name="rotation_mode_title">Rotation mode</string>
+    <string name="rotation_mode_desc">Orientation of both screens. Same setting as the quick settings tile and the panel button. Turning off Retroid\'s own Force landscape and using this instead is recommended.</string>
+    <string name="rotation_auto">Auto</string>
+    <string name="rotation_landscape">Landscape</string>
+    <string name="rotation_portrait">Portrait</string>
     <string name="settings_wallpaper_button">Set Duo wallpaper</string>
     <string name="settings_wallpaper_unavailable">Live wallpaper picker is not available</string>
     <string name="settings_version">Version %1$s (%2$d)</string>

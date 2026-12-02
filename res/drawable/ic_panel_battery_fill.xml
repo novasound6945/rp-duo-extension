@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 패널 상태 줄: 배터리 잔량 칸 (테두리와 같은 좌표. 가로 3~21 을 잔량만큼 잘라 그린다) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="12dp"
+    android:viewportWidth="26" android:viewportHeight="14">
+    <path android:fillColor="#FFBDBDBD"
+        android:pathData="M3,3h18v8h-18z" />
+</vector>

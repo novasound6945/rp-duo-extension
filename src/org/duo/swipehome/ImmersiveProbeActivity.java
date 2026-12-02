@@ -27,7 +27,7 @@ public class ImmersiveProbeActivity extends Activity {
             if (delay > 0) v.postDelayed(() -> c.hide(WindowInsets.Type.systemBars()), delay);
             else c.hide(WindowInsets.Type.systemBars());
         }
-        // 시험용: --es orient landscape|portrait  → 그 방향을 요구 (강제 세로 타일 시험)
+        // 시험용: --es orient landscape|portrait  → 그 방향을 요구 (회전 모드 시험)
         String o = getIntent().getStringExtra("orient");
         if ("landscape".equals(o)) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         else if ("portrait".equals(o)) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);

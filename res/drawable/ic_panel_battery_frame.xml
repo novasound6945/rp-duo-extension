@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 패널 상태 줄: 배터리 테두리 (가로형 몸통 + 오른쪽 단자) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="12dp"
+    android:viewportWidth="26" android:viewportHeight="14">
+    <path android:strokeColor="#FFBDBDBD" android:strokeWidth="1.5"
+        android:pathData="M3,1h18a2,2 0 0,1 2,2v8a2,2 0 0,1 -2,2h-18a2,2 0 0,1 -2,-2v-8a2,2 0 0,1 2,-2z" />
+    <path android:fillColor="#FFBDBDBD"
+        android:pathData="M24,4.5h1a1,1 0 0,1 1,1v3a1,1 0 0,1 -1,1h-1z" />
+</vector>

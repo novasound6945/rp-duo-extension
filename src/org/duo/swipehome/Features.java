@@ -25,7 +25,7 @@ final class Features {
     /**
      * 두 화면 회전 통일: 아래 화면은 위 화면의 실제 회전을 따르고(띠 창의 screenOrientation),
      * 위 화면은 전체 화면 앱이 아니면 센서를 따른다(1px 감시 창의 FULL_SENSOR).
-     * 끄면 우리 창은 방향을 요구하지 않는다. 강제 세로는 이 스위치와 따로 동작한다.
+     * 끄면 우리 창은 방향을 요구하지 않는다. 회전 모드(강제 가로·세로)는 이 스위치와 따로 동작한다.
      */
     static final String ROTATION = "feat_rotation";
     /** 위 화면에 굳은 반투명 띠 자동 지우기. 끄더라도 '띠 지우기' 아이콘과 dump heal 은 동작한다. */
@@ -42,6 +42,7 @@ final class Features {
     static SharedPreferences prefs(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         migrate(sp);
+        migrateRotationMode(sp);
         return sp;
     }
 
@@ -54,6 +55,17 @@ final class Features {
         e.putInt(KEY_VERSION, VERSION);
         e.commit();
         return existing ? "existing" : "new";
+    }
+
+    /**
+     * 회전 모드 옮겨 오기(1.23): rotation_mode 가 없으면 1.22 까지의 force_portrait_on 이 true 일 때 portrait, 아니면 auto.
+     * 이번에 실제로 했으면 쓴 값, 이미 있으면 null.
+     */
+    static synchronized String migrateRotationMode(SharedPreferences sp) {
+        if (sp.contains("rotation_mode")) return null;
+        String m = sp.getBoolean("force_portrait_on", false) ? "portrait" : "auto";
+        sp.edit().putString("rotation_mode", m).commit();
+        return m;
     }
 
     static boolean isKey(String key) {
