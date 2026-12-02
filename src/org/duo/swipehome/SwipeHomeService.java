@@ -347,9 +347,12 @@ public class SwipeHomeService extends AccessibilityService {
             if (strips.get(displayId) == null) maybeAttach(displayId);
             else strips.get(displayId).syncWindows();
             Strip ps = strips.get(displayId);
+            boolean hiddenNow = false;
             if (ps != null && ps.panel != null && ps.panel.showing && ps.panel.rotation() != ps.panel.shownRotation) {
-                ps.panel.hideNow("rotation");
+                ps.panel.hideNow("rotation");   // 잔상이 남지 않게 바로 닫는다(회전 버튼으로 돈 경우 자리 잡은 뒤 다시 연다)
+                hiddenNow = true;
             }
+            onDisplayChangedForReopen(displayId, hiddenNow);
             if (displayId == Display.DEFAULT_DISPLAY) {
                 int r = posture.topRotation();
                 if (r != lastTopRotation) {
@@ -515,7 +518,7 @@ public class SwipeHomeService extends AccessibilityService {
                             case "focus-top": focusTopDisplay("dumpsys"); break;
                             case "recents-top": panelRecentsTop(); break;
                             case "recents-top-raw": L("recents-top-raw ok=" + performGlobalAction(GLOBAL_ACTION_RECENTS)); break;
-                            case "rotation": case "force-portrait": panelCycleRotation(); break;
+                            case "rotation": case "force-portrait": panelCycleRotation(st.displayId); break;   // 패널 버튼과 같음(열려 있으면 돈 뒤 다시 엶)
                             case "swap": screenSwap.swap("dumpsys"); break;   // 1.24 패널 '위아래 바꾸기'와 같은 동작
                             case "seed": seedRecent(args.length > 2 ? Integer.parseInt(args[2]) : 8); break;
                             case "unseed": unseedRecent(); break;
@@ -2204,7 +2207,93 @@ public class SwipeHomeService extends AccessibilityService {
 
     // ------------------------------------------------------------------ 패널 기능 버튼 (1.14)
 
-    /** "회전: …" 버튼: 타일과 같은 순환(건너뜀·거부 안내는 토스트). */
+    // ---- 1.25 회전 버튼으로 돈 뒤 패널 다시 열기
+    //   버튼을 누르면 reopenDisplay 에 예약. 1.5초 안에 그 화면이 돌아 패널이 닫히면(hideNow "rotation") reopenHidden,
+    //   그 뒤 화면 변경이 REOPEN_SETTLE_MS 동안 없으면 새 방향 배치로 바로(슬라이드 없이) 다시 연다(닫힌 뒤 최대 3초).
+    //   1.5초 안에 안 돌면 예약을 버린다(방향이 그대로인 전환: 패널은 열린 채 글자만 바뀜).
+    //   사용자가 패널을 닫거나(hide) 다른 경로로 열면 예약을 버린다. 기기 회전·타일·설정 화면으로 바뀐 회전은 예약이 없어 닫힌 채.
+    static final long REOPEN_ROTATE_WAIT_MS = 1500, REOPEN_SETTLE_MS = 250, REOPEN_MAX_MS = 3000;
+    int reopenDisplay = -1;
+    long reopenArmedAt, reopenHiddenAt;
+    boolean reopenHidden;
+    /** 예약할 때 그 화면의 앞 앱. 다시 열 때 다르면(그사이 앱을 열거나 홈으로 감) 다시 열지 않는다. */
+    String reopenFront;
+
+    String frontOn(int displayId) {
+        try {
+            return frontPackage(getWindowsOnAllDisplays().get(displayId), null);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+    final Runnable reopenExpire = () -> {
+        if (reopenDisplay >= 0 && !reopenHidden) {
+            L("panel reopen dropped: no rotation in " + REOPEN_ROTATE_WAIT_MS + "ms (panel stays open)");
+            reopenDisplay = -1;
+        }
+    };
+    final Runnable reopenRun = this::reopenPanel;
+
+    void cancelPanelReopen(String why) {
+        if (reopenDisplay < 0) return;
+        L("panel reopen cancelled: " + why);
+        reopenDisplay = -1;
+        reopenHidden = false;
+        handler.removeCallbacks(reopenExpire);
+        handler.removeCallbacks(reopenRun);
+    }
+
+    /** onDisplayChanged 에서: 예약된 화면이 회전으로 닫혔거나(hiddenNow) 아직 회전 중이면 다시 열기를 미룬다. */
+    void onDisplayChangedForReopen(int displayId, boolean hiddenNow) {
+        if (reopenDisplay < 0) return;
+        long now = SystemClock.uptimeMillis();
+        if (hiddenNow && displayId == reopenDisplay && !reopenHidden && now - reopenArmedAt <= REOPEN_ROTATE_WAIT_MS) {
+            reopenHidden = true;
+            reopenHiddenAt = now;
+            handler.removeCallbacks(reopenExpire);
+            L("panel reopen: closed by rotation " + (now - reopenArmedAt) + "ms after button, waiting to settle");
+        }
+        if (reopenHidden) {
+            handler.removeCallbacks(reopenRun);
+            handler.postDelayed(reopenRun, REOPEN_SETTLE_MS);
+        }
+    }
+
+    void reopenPanel() {
+        int d = reopenDisplay;
+        boolean hidden = reopenHidden;
+        long since = SystemClock.uptimeMillis() - reopenHiddenAt;
+        reopenDisplay = -1;
+        reopenHidden = false;
+        handler.removeCallbacks(reopenExpire);
+        if (d < 0 || !hidden) return;
+        Strip st = strips.get(d);
+        if (since > REOPEN_MAX_MS || st == null || st.panel == null || !st.attached || !featGestures || !featRecentsPanel) {
+            L("panel reopen skipped d" + d + " (since=" + since + "ms attached=" + (st != null && st.attached) + ")");
+            return;
+        }
+        if (st.panel.showing) return;
+        String front = frontOn(d);
+        if (!java.util.Objects.equals(front, reopenFront)) {
+            L("panel reopen skipped d" + d + ": front app changed " + reopenFront + " -> " + front);
+            return;
+        }
+        st.panel.instantNext = true;
+        st.panel.show("reopen after rotation " + since + "ms");
+    }
+
+    /** "회전: …" 버튼: 타일과 같은 순환(건너뜀·거부 안내는 토스트). displayId = 패널이 있는 화면(돌면 다시 연다). */
+    void panelCycleRotation(int displayId) {
+        handler.removeCallbacks(reopenRun);
+        handler.removeCallbacks(reopenExpire);
+        reopenDisplay = displayId;
+        reopenHidden = false;
+        reopenArmedAt = SystemClock.uptimeMillis();
+        reopenFront = frontOn(displayId);
+        handler.postDelayed(reopenExpire, REOPEN_ROTATE_WAIT_MS);
+        panelCycleRotation();
+    }
+
     void panelCycleRotation() {
         String r = cycleRotationMode("panel");   // 패널 다시 그리기는 setRotationMode 끝에서 한다
         if (r != null) android.widget.Toast.makeText(getApplicationContext(), r, android.widget.Toast.LENGTH_LONG).show();

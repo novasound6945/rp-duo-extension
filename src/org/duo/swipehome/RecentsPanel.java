@@ -67,6 +67,24 @@ final class RecentsPanel {
     /** 좌우 배치 때 항목·버튼을 절대 위치로 놓는 판 */
     FrameLayout side;
     View firstItem;
+    /**
+     * 게임패드 선택을 둘 곳(없으면 firstItem). 회전 버튼을 누른 뒤에는 그 버튼 — 다시 그리거나 회전 뒤 다시 열어도
+     * 선택이 회전 버튼에 남아 연달아 누를 수 있게(1.25). 사용자가 패널을 닫거나 보통으로 열면 지운다.
+     */
+    View focusPref;
+    /**
+     * focusPref 바꾸기. 터치로 연 패널(터치 모드)에서 첫 D패드 입력은 ViewRootImpl 이 터치 모드를 빠져나가며 '기본 포커스'
+     * (focusedByDefault)를 잡고 소비해 PanelRoot.dispatchKeyEvent 까지 오지 않는다(기기 확인: 첫 앱 칸으로 감) → 그 표시도 함께 건다.
+     */
+    void setFocusPref(View v) {
+        if (focusPref == v) return;
+        if (focusPref != null) focusPref.setFocusedByDefault(false);
+        focusPref = v;
+        if (v != null) v.setFocusedByDefault(true);
+    }
+
+    /** 다음 show() 를 슬라이드 인 없이 바로 보이게(회전 버튼으로 돈 뒤 다시 열 때, 1.25). */
+    boolean instantNext;
     /** 창이 붙어 있고 닫는 중이 아님 */
     boolean showing;
     /** 창이 붙어 있음 (닫는 애니메이션 중 포함) */
@@ -123,7 +141,7 @@ final class RecentsPanel {
                     || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT;
             View cur = findFocus();
             if (dpad && e.getAction() == KeyEvent.ACTION_DOWN && (cur == null || cur == this)) {
-                View first = firstItem != null ? firstItem : btnRecentsTop;
+                View first = focusPref != null ? focusPref : firstItem != null ? firstItem : btnRecentsTop;
                 // 터치로 연 패널(터치 모드)이면 requestFocusFromTouch 로 터치 모드를 벗어나며 첫 항목에 포커스
                 if (first != null && first.requestFocusFromTouch()) return true;
             }
@@ -190,6 +208,12 @@ final class RecentsPanel {
             svc.L("recents panel refreshed d" + displayId + " (" + why + ")");
             return;
         }
+        boolean instant = instantNext;
+        instantNext = false;
+        if (!instant) {
+            setFocusPref(null);   // 보통으로 열 때는 첫 항목부터
+            svc.cancelPanelReopen("panel shown");
+        }
         showing = true;
         shownRotation = rotation();
         // 1.23: 미리 그려 둔 상태 줄 값을 보이기 직전에 한 번 맞추고, 보이는 동안만 실시간 갱신을 건다.
@@ -200,11 +224,23 @@ final class RecentsPanel {
         // 대기 중에 미리 만들어 둔 목록을 그대로 쓴다. 띄울 때 아이콘을 새로 만들면 첫 프레임이 늦어
         // 200ms 애니메이션이 2~3 프레임만 그려지고 '툭' 나타났다(1.14 측정: frames=3).
         if (!contentKey().equals(builtKey)) rebuild();
-        if (!wasClosing) {
-            col.setTranslationY(screenHeight());
-            scrim.setAlpha(0f);
+        if (instant) {
+            // 회전 버튼으로 돈 뒤 다시 열기: 슬라이드 없이 바로(방금까지 열려 있던 패널이라 다시 올라오는 움직임이 더 어색하다)
+            col.animate().cancel();
+            scrim.animate().cancel();
+            col.setTranslationY(0f);
+            scrim.setAlpha(1f);
+        } else {
+            if (!wasClosing) {
+                col.setTranslationY(screenHeight());
+                scrim.setAlpha(0f);
+            }
+            animateIn();
         }
-        animateIn();
+        if (focusPref != null) {
+            final View f = focusPref;
+            root.post(() -> { if (showing && focusPref == f && !root.isInTouchMode()) f.requestFocus(); });
+        }
         svc.applyStrip(displayId);   // 패널이 열려 있는 동안 알약 숨김
         // 1.24 업데이트 자동 확인(켜져 있고 24시간 지났을 때만). 슬라이드 인이 끝난 뒤에, 통신은 백그라운드 스레드.
         svc.handler.removeCallbacks(autoUpdateCheck);
@@ -244,7 +280,10 @@ final class RecentsPanel {
         title.setTextColor(Color.WHITE);
         TextView recentsTop = pillButton(ctx.getString(R.string.panel_recents_top), v -> { hide("button recents-top"); svc.panelRecentsTop(); });
         TextView focusTop = pillButton(ctx.getString(R.string.panel_focus_top), v -> { hide("button focus-top"); svc.focusTopDisplay("panel"); });
-        rotButton = pillButton(ctx.getString(R.string.panel_rotation_auto), v -> { hide("button rotation"); svc.panelCycleRotation(); });
+        // 패널은 여기서 닫지 않는다. 화면이 실제로 돌면 회전 처리에서 닫히고, 방향이 그대로면(예: 이미 가로인데
+        // 자동 → 강제 가로) 열린 채 글자만 바뀐다.
+        // 1.25: 화면이 실제로 돌아 패널이 닫히면 회전이 자리 잡은 뒤 새 방향으로 다시 연다(svc.panelCycleRotation 의 예약).
+        rotButton = pillButton(ctx.getString(R.string.panel_rotation_auto), v -> { setFocusPref(rotButton); svc.panelCycleRotation(displayId); });
         // 누르면 볼륨 동기화를 켜거나 끈다. 패널은 닫지 않고 글자만 바꾼다(상태를 바로 볼 수 있게).
         // 1.21: 실제 켜고 끄기는 단독 앱 Duo Vol Sync 가 한다. 리모컨 호출은 백그라운드에서, 결과로 글자만 갱신.
         vsButton = pillButton(ctx.getString(R.string.panel_volume_sync), v -> svc.volRemote.toggle(this::updateButtons));
@@ -357,6 +396,8 @@ final class RecentsPanel {
     void hide(String why) {
         if (!attached || !showing) return;
         showing = false;
+        setFocusPref(null);
+        svc.cancelPanelReopen("panel closed (" + why + ")");
         if (status != null) status.stopLive();
         svc.L("recents panel hiding d" + displayId + " (" + why + ")");
         svc.applyStrip(displayId);
@@ -395,6 +436,7 @@ final class RecentsPanel {
     /** 창을 아예 뗀다 (띠 떼기). */
     void removeNow(String why) {
         if (!attached) return;
+        svc.cancelPanelReopen("panel removed (" + why + ")");
         attached = false;
         showing = false;
         if (col != null) col.animate().cancel();
@@ -505,7 +547,8 @@ final class RecentsPanel {
             grid.addView(cell, glp);
         }
         // 게임패드로 열었을 때(터치 모드가 아닐 때) 첫 항목에 포커스. 터치 모드면 첫 D패드 입력 때 준다.
-        if (firstItem != null && !root.isInTouchMode()) firstItem.requestFocus();
+        View f0 = focusPref != null ? focusPref : firstItem;
+        if (f0 != null && !root.isInTouchMode()) f0.requestFocus();
     }
 
     /** 항목 하나(아이콘 + 이름). 포커스 표시 있음. */
@@ -622,7 +665,8 @@ final class RecentsPanel {
         addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(8) + bh);
         addSideButton(rotButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(4));
         addSideButton(vsButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(8) + bh);
-        if (firstItem != null && !root.isInTouchMode()) firstItem.requestFocus();
+        View f0 = focusPref != null ? focusPref : firstItem;
+        if (f0 != null && !root.isInTouchMode()) f0.requestFocus();
     }
 
     void addSideButton(View b, int gravity, int sideMargin, int bottom) {

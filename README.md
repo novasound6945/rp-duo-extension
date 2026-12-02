@@ -111,14 +111,16 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 - 아래 화면 앱이 전체 화면이면 핸들만 숨깁니다. 띠 제스처는 그대로 됩니다.
 
 **최근 앱 패널** (아래 화면)
-- 항목을 누르면 그 앱을 아래 화면에서 엽니다. 빈 곳 탭, BACK, 화면 회전이면 닫힙니다.
+- 항목을 누르면 그 앱을 아래 화면에서 엽니다. 빈 곳 탭, BACK 이면 닫힙니다. 화면이 돌면(기기를 돌리거나 빠른 설정 타일 등으로 회전 모드를 바꿈) 닫힙니다.
+  단 패널의 회전 버튼으로 바꾼 경우는 닫히지 않습니다(아래 버튼 설명).
 - 게임패드: D패드로 이동, A 로 누르기, B 로 닫기.
 - 맨 위 줄: 가운데 "최근 앱" 제목, 왼쪽 시계(기기의 12/24시간 설정을 따름), 오른쪽 와이파이(연결 안 되면 흐리게 + 사선)와 배터리
   잔량(충전기가 꽂혀 있으면 번개). 와이파이 이름(SSID)은 위치 권한이 필요해 보여 주지 않습니다.
   새 버전이 확인돼 있으면 시계 옆에 초록색 **새 버전** 표시가 붙고, 누르면 패널이 닫히며 아래 화면에 설정 화면의 업데이트 항목이 열립니다
   (터치로만 누를 수 있고 게임패드 이동에는 끼지 않습니다).
 - 버튼: **위 화면 최근 앱**(위 화면에 시스템 최근 앱을 띄우고 게임패드 입력을 위 화면으로), **포커스 위로**(게임패드 입력을 위 화면으로),
-  **회전: 자동/강제 가로/강제 세로**(누를 때마다 다음 모드), **볼륨 동기화: 켜짐/꺼짐**(Duo Vol Sync 가 설치되어 있을 때만, 아래 부록 참고).
+  **회전: 자동/강제 가로/강제 세로**(누를 때마다 다음 모드. 패널은 열린 채로 남습니다: 방향이 그대로면 글자만 바뀌고, 화면이 돌면 돈 뒤
+  새 방향 배치로 바로 다시 열립니다. 게임패드 선택은 회전 버튼에 남아 연달아 누를 수 있습니다), **볼륨 동기화: 켜짐/꺼짐**(Duo Vol Sync 가 설치되어 있을 때만, 아래 부록 참고).
 - **화면 맞바꾸기** (가운데): 위 화면 앱 아이콘, 교환 버튼(⇅), 아래 화면 앱 아이콘이 실제 화면처럼 세로로 놓입니다. 교환 버튼을 누르면
   위 화면 앱은 아래로, 아래 화면 앱은 위로 옮기고 패널을 닫습니다. 한쪽이 홈이면 앱만 반대쪽으로 옮기고 앱이 있던 화면은 홈으로 갑니다.
   둘 다 홈이거나, 같은 앱이 두 화면을 함께 쓰는 중이면(아래 화면에 그 앱의 창이 떠 있는 듀얼 화면 게임 등) 버튼이 흐리게 바뀌고
@@ -355,7 +357,9 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
 - When the lower-screen app is full screen, only the handle is hidden; the gesture still works.
 
 **Recent apps panel** (lower screen)
-- Tap an item to open it on the lower screen. Tap an empty area, press BACK, or rotate to close.
+- Tap an item to open it on the lower screen. Tap an empty area or press BACK to close. The panel also closes when the screen rotates
+  (turning the device, or changing the rotation mode from the quick settings tile etc.), except when the panel's own rotation button
+  did it (see the buttons below).
 - Gamepad: D-pad to move, A to press, B to close.
 - Top row: "Recent apps" title in the middle, the clock on the left (follows the device's 12/24-hour setting), Wi-Fi (dimmed with a slash
   when not connected) and battery level (with a bolt while a charger is plugged in) on the right. The Wi-Fi name (SSID) is not shown
@@ -363,7 +367,9 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
   tapping it closes the panel and opens the update section of the settings screen on the lower screen (touch only; it is not part of the
   gamepad navigation).
 - Buttons: **Top screen recents** (system recents on the top screen, gamepad input moved to the top screen), **Focus to top** (move gamepad
-  input to the top screen), **Rotation: Auto/Landscape/Portrait** (each press goes to the next mode), **Volume sync: on/off** (only when
+  input to the top screen), **Rotation: Auto/Landscape/Portrait** (each press goes to the next mode; the panel stays open:
+  if the orientation does not change only the label changes, and if the screen rotates the panel reopens right away in the new layout;
+  the gamepad selection stays on the button so it can be pressed again), **Volume sync: on/off** (only when
   Duo Vol Sync is installed, see the appendix).
 - **Swap screens** (middle): the top-screen app icon, a swap button (⇅) and the lower-screen app icon, stacked like the real screens. The
   swap button moves the top app to the lower screen and the lower app to the top screen, then closes the panel. If one side is at home,
