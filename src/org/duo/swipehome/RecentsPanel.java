@@ -370,33 +370,99 @@ final class RecentsPanel {
         android.view.VelocityTracker vt;
         final int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
 
-        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    dDownX = e.getRawX(); dDownY = e.getRawY(); dragging = false;
-                    if (vt != null) vt.recycle();
-                    vt = android.view.VelocityTracker.obtain();
-                    vt.addMovement(e);
-                    break;
-                case android.view.MotionEvent.ACTION_MOVE: {
-                    if (vt != null) vt.addMovement(e);
-                    float dy = e.getRawY() - dDownY, dx = e.getRawX() - dDownX;
-                    if (showing && dy > slop && dy > Math.abs(dx)) {
-                        dragging = true;
-                        col.animate().cancel();
-                        svc.L("panel drag-down start");
-                        return true;
-                    }
-                    break;
-                }
-                default: break;
-            }
-            return false;
+        /** 1.29: 이 터치가 화면 맨 아래 가장자리(EDGE_UP_DP 안)에서 시작했는지. */
+        boolean fromBottomEdge;
+        /** 이 터치는 쓸기로 처리됨(닫기) — 남은 이벤트는 먹는다. */
+        boolean consumed;
+
+        /** 자식들(버튼·앱 칸·바탕 클릭)에게 CANCEL 을 보내 이 터치가 클릭이 되지 않게 한다. */
+        void cancelChildren(android.view.MotionEvent e) {
+            android.view.MotionEvent c = android.view.MotionEvent.obtain(e);
+            c.setAction(android.view.MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(c);
+            c.recycle();
         }
 
-        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
-            if (!dragging) return super.onTouchEvent(e);
+        /**
+         * 쓸기 판정은 dispatchTouchEvent 에서(매 이벤트 호출됨). onInterceptTouchEvent 는 빈 곳(자식 없음)에서 시작한 터치에는
+         * 다음 이동부터 불리지 않아, 빈 곳에서 쓴 쓸기가 손을 뗄 때 바탕 클릭 → 빗나간 탭이 됐다(1.29 기기에서 발견).
+         * 이동마다, 그리고 떼는 순간의 이동량으로도 한 번 더 판정한다(이동 표본이 적은 빠른 쓸기·주입된 쓸기).
+         */
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) {
+                lastDownX = e.getRawX();
+                lastDownY = e.getRawY();
+                keyMode = false;
+                dDownX = e.getRawX(); dDownY = e.getRawY(); dragging = false; consumed = false;
+                fromBottomEdge = e.getY() >= getHeight() - dp(EDGE_UP_DP);
+                if (vt != null) vt.recycle();
+                vt = android.view.VelocityTracker.obtain();
+                vt.addMovement(e);
+                // (?) 라벨이 떠 있을 때 다른 곳을 누르면 바로 지운다((?) 자신은 toggleHelp 가 처리). 누른 것의 동작은 그대로.
+                if (helpShowing && !hit(btnHelp, e)) {
+                    clearLabels();
+                    svc.L("panel help labels hidden (touch)");
+                }
+                return super.dispatchTouchEvent(e);
+            }
+            if (consumed) {
+                if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) consumed = false;
+                return true;
+            }
             if (vt != null) vt.addMovement(e);
+            if (dragging) return dragEvent(e);
+            if (a == android.view.MotionEvent.ACTION_MOVE || a == android.view.MotionEvent.ACTION_UP) {
+                float dy = e.getRawY() - dDownY, dx = e.getRawX() - dDownX;
+                boolean up = a == android.view.MotionEvent.ACTION_UP;
+                // 맨 아래 가장자리(띠 자리, 가로 전체 — 버튼 아래쪽·바로 아래 포함)에서 위로 쓸면 닫기(1.26 까지의 동작:
+                // 홈으로 가려고 쓸었는데 패널이 떠 버렸을 때 한 번 더 위로 쓸어 닫는 흐름). 버튼·빗나간 탭보다 먼저.
+                if (showing && fromBottomEdge && -dy > slop && -dy > Math.abs(dx)) {
+                    cancelChildren(e);
+                    consumed = !up;
+                    svc.L("panel swipe up from bottom edge (" + Math.round(-dy / density) + "dp" + (up ? ", at release" : "") + ") -> close");
+                    hide("swipe up from edge");
+                    return true;
+                }
+                // 아래로 쓸어 닫기
+                if (showing && dy > slop && dy > Math.abs(dx)) {
+                    cancelChildren(e);
+                    col.animate().cancel();
+                    if (up) {
+                        boolean close = dy >= closeDist();
+                        svc.L("panel drag-down " + Math.round(dy / density) + "dp at release -> " + (close ? "close" : "ignored"));
+                        if (close) hide("swipe down");
+                        return true;
+                    }
+                    dragging = true;
+                    svc.L("panel drag-down start");
+                    return dragEvent(e);
+                }
+                // 1.29: 그 밖으로 움직인 터치(위·옆)는 탭이 아니다 — 버튼·빗나간 탭·빈 곳 닫기로 처리하지 않고 아무 일도 하지 않는다.
+                // (기기에서 발견: 맨 아래에서 위로 쓸었더니 바탕 클릭 → near-miss 로 버튼이 눌렸다.) 떼는 순간의 이동량으로도 본다.
+                if (Math.hypot(dx, dy) > slop) {
+                    cancelChildren(e);
+                    consumed = !up;
+                    svc.L("panel move " + Math.round(dx / density) + "," + Math.round(dy / density) + "dp" + (up ? " at release" : "")
+                            + " -> not a tap, ignored");
+                    return true;
+                }
+            }
+            return super.dispatchTouchEvent(e);
+        }
+
+        /**
+         * 아래로 쓸어 닫기 기준 거리: 보통 CLOSE_DRAG_DP. 시작점이 화면 아래와 가까우면(맨 아래 버튼 위 등) 남은 거리의 60%(최소 16dp) —
+         * 아래 줄 버튼에서 화면 끝까지 40dp 남짓이라 48dp 를 넘길 수 없었다(기기 확인).
+         */
+        float closeDist() {
+            int[] l = new int[2];
+            getLocationOnScreen(l);
+            float left = l[1] + getHeight() - dDownY;
+            return Math.max(dp(16), Math.min(dp(CLOSE_DRAG_DP), left * 0.6f));
+        }
+
+        boolean dragEvent(android.view.MotionEvent e) {
             float dy = Math.max(0f, e.getRawY() - dDownY);
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_MOVE:
@@ -409,7 +475,7 @@ final class RecentsPanel {
                     float vy = 0;
                     if (vt != null) { vt.computeCurrentVelocity(1000); vy = vt.getYVelocity(); vt.recycle(); vt = null; }
                     boolean close = e.getActionMasked() == android.view.MotionEvent.ACTION_UP
-                            && (dy >= dp(CLOSE_DRAG_DP) || (dy >= dp(16) && vy > dp(800)));
+                            && (dy >= closeDist() || (dy >= dp(16) && vy > dp(800)));
                     svc.L("panel drag-down " + Math.round(dy / density) + "dp v=" + Math.round(vy / density) + "dp/s -> " + (close ? "close" : "back"));
                     if (close) hide("swipe down");
                     else {
@@ -420,19 +486,6 @@ final class RecentsPanel {
                 }
                 default: return true;
             }
-        }
-        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                lastDownX = e.getRawX();
-                lastDownY = e.getRawY();
-                keyMode = false;
-                // (?) 라벨이 떠 있을 때 다른 곳을 누르면 바로 지운다((?) 자신은 toggleHelp 가 처리). 누른 것의 동작은 그대로.
-                if (helpShowing && !hit(btnHelp, e)) {
-                    clearLabels();
-                    svc.L("panel help labels hidden (touch)");
-                }
-            }
-            return super.dispatchTouchEvent(e);
         }
         @Override public boolean dispatchKeyEvent(KeyEvent e) {
             keyMode = true;
@@ -972,6 +1025,8 @@ final class RecentsPanel {
 
     /** 1.29 아래로 쓸어 닫기 기준 거리. */
     static final int CLOSE_DRAG_DP = 48;
+    /** 1.29 패널 맨 아래에서 위로 쓸어 닫기: 이 높이 안에서 시작한 터치가 위로 touchSlop 넘게(세로 우세) 움직이면 닫는다(띠 20dp, 맨 아래 버튼의 아래쪽 절반까지). */
+    static final int EDGE_UP_DP = 40;   // 버튼(52dp, 바닥에서 14dp)의 아래쪽 절반까지
     static final int CELL_W_DP = 96, CELL_H_DP = 104, EDGE_DP = 10, BTN_H_DP = 60;
     /**
      * 아래 버튼(1.27): 지름·높이 BTN_H_DP - 8 = 52dp(1.26 까지 40dp — 작고 화면 끝에 붙어 빗나간 탭이 패널을 닫았다, 사용자 보고).
