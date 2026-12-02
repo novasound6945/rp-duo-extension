@@ -274,11 +274,13 @@ final class RecentsPanel {
         float slop = dp(BTN_SLOP_DP), best = Float.MAX_VALUE;
         View near = null;
         int bandTop = Integer.MAX_VALUE;
+        boolean underGroup = false;   // 1.29: 버튼 묶음(위·아래로 쌓인 버튼, (?))의 가로 범위 아래쪽만 '닫지 않음'
         int[] l = new int[2];
         for (View v : vs) {
             if (v == null || v.getParent() == null || v.getVisibility() != View.VISIBLE) continue;
             v.getLocationOnScreen(l);
             bandTop = Math.min(bandTop, l[1]);
+            if (lastDownX >= l[0] - slop && lastDownX <= l[0] + v.getWidth() + slop) underGroup = true;
             float dx = Math.max(Math.max(l[0] - lastDownX, lastDownX - (l[0] + v.getWidth())), 0);
             float dy = Math.max(Math.max(l[1] - lastDownY, lastDownY - (l[1] + v.getHeight())), 0);
             float d = (float) Math.hypot(dx, dy);
@@ -289,7 +291,7 @@ final class RecentsPanel {
             near.performClick();
             return;
         }
-        if (bandTop != Integer.MAX_VALUE && lastDownY >= bandTop - slop) {
+        if (bandTop != Integer.MAX_VALUE && lastDownY >= bandTop - slop && underGroup) {
             svc.L("panel tap in button band (" + (int) lastDownX + "," + (int) lastDownY + ") ignored");
             return;
         }
@@ -359,6 +361,66 @@ final class RecentsPanel {
     /** 키: BACK/ESC/B = 닫기, A = 누르기, 포커스가 없을 때 D패드 = 첫 항목에 포커스. */
     final class PanelRoot extends FrameLayout {
         PanelRoot(Context c) { super(c); }
+
+        // ---- 1.29 아래로 쓸어 닫기: 어디서 시작하든 아래로 touchSlop 넘게(세로 우세) 끌면 가로채서 패널이 손가락을 따라 내려가고,
+        //   놓을 때 CLOSE_DRAG_DP 이상(또는 빠르게 아래로 튕김)이면 닫고, 아니면 제자리로 되돌린다. 가로챈 터치는 자식에게 CANCEL 이 가서
+        //   앱 칸·버튼 클릭이 되지 않는다. 짧은 탭·위·옆 움직임은 그대로 자식에게.
+        float dDownX, dDownY;
+        boolean dragging;
+        android.view.VelocityTracker vt;
+        final int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    dDownX = e.getRawX(); dDownY = e.getRawY(); dragging = false;
+                    if (vt != null) vt.recycle();
+                    vt = android.view.VelocityTracker.obtain();
+                    vt.addMovement(e);
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    if (vt != null) vt.addMovement(e);
+                    float dy = e.getRawY() - dDownY, dx = e.getRawX() - dDownX;
+                    if (showing && dy > slop && dy > Math.abs(dx)) {
+                        dragging = true;
+                        col.animate().cancel();
+                        svc.L("panel drag-down start");
+                        return true;
+                    }
+                    break;
+                }
+                default: break;
+            }
+            return false;
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (!dragging) return super.onTouchEvent(e);
+            if (vt != null) vt.addMovement(e);
+            float dy = Math.max(0f, e.getRawY() - dDownY);
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_MOVE:
+                    col.setTranslationY(dy);
+                    scrim.setAlpha(Math.max(0.3f, 1f - dy / Math.max(1f, screenHeight())));
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL: {
+                    dragging = false;
+                    float vy = 0;
+                    if (vt != null) { vt.computeCurrentVelocity(1000); vy = vt.getYVelocity(); vt.recycle(); vt = null; }
+                    boolean close = e.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                            && (dy >= dp(CLOSE_DRAG_DP) || (dy >= dp(16) && vy > dp(800)));
+                    svc.L("panel drag-down " + Math.round(dy / density) + "dp v=" + Math.round(vy / density) + "dp/s -> " + (close ? "close" : "back"));
+                    if (close) hide("swipe down");
+                    else {
+                        col.animate().translationY(0f).setDuration(IN_MS).setInterpolator(new DecelerateInterpolator(2f)).start();
+                        scrim.animate().alpha(1f).setDuration(IN_MS).start();
+                    }
+                    return true;
+                }
+                default: return true;
+            }
+        }
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
             if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
                 lastDownX = e.getRawX();
@@ -908,6 +970,8 @@ final class RecentsPanel {
         return box;
     }
 
+    /** 1.29 아래로 쓸어 닫기 기준 거리. */
+    static final int CLOSE_DRAG_DP = 48;
     static final int CELL_W_DP = 96, CELL_H_DP = 104, EDGE_DP = 10, BTN_H_DP = 60;
     /**
      * 아래 버튼(1.27): 지름·높이 BTN_H_DP - 8 = 52dp(1.26 까지 40dp — 작고 화면 끝에 붙어 빗나간 탭이 패널을 닫았다, 사용자 보고).

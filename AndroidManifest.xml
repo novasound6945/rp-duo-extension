@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.duo.swipehome"
-    android:versionCode="30"
-    android:versionName="1.28">
+    android:versionCode="31"
+    android:versionName="1.29">
 
     <!-- 패키지 가시성(targetSdk 30+): 기본 HOME / SECONDARY_HOME 질의용.
          org.duo.volsync: 볼륨 동기화 단독 앱 Duo Vol Sync 의 Provider(리모컨)를 찾기 위함.

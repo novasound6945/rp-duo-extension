@@ -124,8 +124,9 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
 - 아래 화면 앱이 전체 화면이면 핸들만 숨깁니다. 띠 제스처는 그대로 됩니다.
 
 **최근 앱 패널** (아래 화면)
-- 항목을 누르면 그 앱을 아래 화면에서 엽니다. 빈 곳 탭, BACK 이면 닫힙니다. 아래쪽 버튼은 둘레를 살짝 빗나가게 눌러도(12dp 안) 그 버튼이 눌리고,
-  버튼 줄의 빈 곳을 눌러도 패널이 닫히지 않습니다(1.27). 화면이 돌면(기기를 돌리거나 빠른 설정 타일 등으로 회전 모드를 바꿈) 닫힙니다.
+- 항목을 누르면 그 앱을 아래 화면에서 엽니다. **아래로 쓸면 닫힙니다**(1.29, 패널 어디서 시작해도 됨: 손가락을 따라 내려가다가 48dp 넘게
+  끌거나 빠르게 튕기면 닫히고, 덜 끌면 제자리로). 빈 곳 탭, BACK, 게임패드 B 로도 닫힙니다. 아래쪽 버튼은 둘레를 살짝 빗나가게 눌러도(12dp 안)
+  그 버튼이 눌리고, 버튼 묶음 바로 아래를 눌러도 패널이 닫히지 않습니다(묶음 사이 가운데 빈 곳은 닫힘). 화면이 돌면(기기를 돌리거나 빠른 설정 타일 등으로 회전 모드를 바꿈) 닫힙니다.
   단 패널의 회전 버튼으로 바꾼 경우는 닫히지 않습니다(아래 버튼 설명).
 - 게임패드: D패드로 이동, A 로 누르기, B 로 닫기.
 - 맨 위 줄: 가운데 "최근 앱" 제목, 왼쪽 시계(기기의 12/24시간 설정을 따름), 오른쪽 와이파이(연결 안 되면 흐리게 + 사선)와 배터리
@@ -412,8 +413,10 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
 - When the lower-screen app is full screen, only the handle is hidden; the gesture still works.
 
 **Recent apps panel** (lower screen)
-- Tap an item to open it on the lower screen. Tap an empty area or press BACK to close. A tap that just misses one of the bottom
-  buttons (within 12dp) presses that button, and a tap in the empty part of the button row does not close the panel (1.27). The panel also closes when the screen rotates
+- Tap an item to open it on the lower screen. **Swipe down to close** (1.29, starting anywhere on the panel: it follows your finger
+  and closes if dragged more than 48dp or flicked down, otherwise it springs back). Tapping an empty area, BACK or gamepad B also closes it.
+  A tap that just misses one of the bottom buttons (within 12dp) presses that button, and a tap just under a button group does not
+  close the panel (the empty space between the groups does). The panel also closes when the screen rotates
   (turning the device, or changing the rotation mode from the quick settings tile etc.), except when the panel's own rotation button
   did it (see the buttons below).
 - Gamepad: D-pad to move, A to press, B to close.
