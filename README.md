@@ -118,9 +118,19 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
   잔량(충전기가 꽂혀 있으면 번개). 와이파이 이름(SSID)은 위치 권한이 필요해 보여 주지 않습니다.
   새 버전이 확인돼 있으면 시계 옆에 초록색 **새 버전** 표시가 붙고, 누르면 패널이 닫히며 아래 화면에 설정 화면의 업데이트 항목이 열립니다
   (터치로만 누를 수 있고 게임패드 이동에는 끼지 않습니다).
-- 버튼: **위 화면 최근 앱**(위 화면에 시스템 최근 앱을 띄우고 게임패드 입력을 위 화면으로), **포커스 위로**(게임패드 입력을 위 화면으로),
-  **회전: 자동/강제 가로/강제 세로**(누를 때마다 다음 모드. 패널은 열린 채로 남습니다: 방향이 그대로면 글자만 바뀌고, 화면이 돌면 돈 뒤
-  새 방향 배치로 바로 다시 열립니다. 게임패드 선택은 회전 버튼에 남아 연달아 누를 수 있습니다), **볼륨 동기화: 켜짐/꺼짐**(Duo Vol Sync 가 설치되어 있을 때만, 아래 부록 참고).
+- 왼쪽 아래 아이콘 버튼 두 개:
+  - **위 화면 최근 앱**(위 화면이 굵게 그려진 두 화면 기기 아이콘): 위 화면에 시스템 최근 앱을 띄우고 게임패드 입력을 위 화면으로.
+  - **포커스 위로**(게임패드 + 위 화살표 아이콘): 게임패드 입력을 위 화면으로.
+- 오른쪽 아래:
+  - **볼륨 동기화: 켜짐/꺼짐** 글자 버튼(Duo Vol Sync 가 설치되어 있을 때만, 아래 부록 참고).
+  - **회전 모드** 아이콘 버튼. 자동은 회전 화살표 아이콘, 강제 가로는 누운 기기 + 자물쇠, 강제 세로는 선 기기 + 자물쇠입니다.
+    누를 때마다 다음 모드로 갑니다. 패널은 열린 채로 남습니다: 방향이 그대로면 아이콘만 바뀌고, 화면이 돌면 돈 뒤 새 방향 배치로 바로 다시 열립니다.
+    게임패드 선택은 이 버튼에 남아 연달아 누를 수 있습니다.
+- **아이콘 설명 라벨**: 아이콘 버튼(맞바꾸기 ⇅ 포함) 옆에 작은 설명이 뜹니다.
+  - 게임패드로 그 버튼을 고르고 있는 동안.
+  - 길게 눌렀을 때(길게 누르면 버튼이 눌리지 않습니다).
+  - 회전 버튼을 누른 직후 새 모드 이름.
+  - 패널을 처음 세 번 열 때 모두 잠깐.
 - **화면 맞바꾸기** (가운데): 위 화면 앱 아이콘, 교환 버튼(⇅), 아래 화면 앱 아이콘이 실제 화면처럼 세로로 놓입니다. 교환 버튼을 누르면
   위 화면 앱은 아래로, 아래 화면 앱은 위로 옮기고 패널을 닫습니다. 한쪽이 홈이면 앱만 반대쪽으로 옮기고 앱이 있던 화면은 홈으로 갑니다.
   둘 다 홈이거나, 같은 앱이 두 화면을 함께 쓰는 중이면(아래 화면에 그 앱의 창이 떠 있는 듀얼 화면 게임 등) 버튼이 흐리게 바뀌고
@@ -366,10 +376,21 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
   because reading it needs location permission. When a newer version has been found, a green **Update** badge appears next to the clock;
   tapping it closes the panel and opens the update section of the settings screen on the lower screen (touch only; it is not part of the
   gamepad navigation).
-- Buttons: **Top screen recents** (system recents on the top screen, gamepad input moved to the top screen), **Focus to top** (move gamepad
-  input to the top screen), **Rotation: Auto/Landscape/Portrait** (each press goes to the next mode; the panel stays open:
-  if the orientation does not change only the label changes, and if the screen rotates the panel reopens right away in the new layout;
-  the gamepad selection stays on the button so it can be pressed again), **Volume sync: on/off** (only when
+- Two icon buttons at the bottom left:
+  - **Top screen recents** (a two-screen device with the top screen drawn bold): system recents on the top screen, gamepad input moved to
+    the top screen.
+  - **Focus to top** (a gamepad with an up arrow): moves gamepad input to the top screen.
+- At the bottom right:
+  - The **rotation mode** icon button: rotating arrows for Auto, a device lying down with a lock for Landscape, a device standing up with a
+    lock for Portrait. Each press goes to the next mode. The panel stays open: if the orientation does not change only the icon changes,
+    and if the screen rotates the panel reopens right away in the new layout. The gamepad selection stays on the button so it can be
+    pressed again.
+- **Icon labels**: a small label appears next to an icon button (including the swap button ⇅):
+  - while the gamepad selection is on it,
+  - when you long-press it (a long press does not activate the button),
+  - right after the rotation button is pressed (the new mode),
+  - for all of them briefly the first three times the panel opens.
+- At the bottom right, above the rotation button: **Volume sync: on/off** (only when
   Duo Vol Sync is installed, see the appendix).
 - **Swap screens** (middle): the top-screen app icon, a swap button (⇅) and the lower-screen app icon, stacked like the real screens. The
   swap button moves the top app to the lower screen and the lower app to the top screen, then closes the panel. If one side is at home,

@@ -520,6 +520,10 @@ public class SwipeHomeService extends AccessibilityService {
                             case "recents-top-raw": L("recents-top-raw ok=" + performGlobalAction(GLOBAL_ACTION_RECENTS)); break;
                             case "rotation": case "force-portrait": panelCycleRotation(st.displayId); break;   // 패널 버튼과 같음(열려 있으면 돈 뒤 다시 엶)
                             case "swap": screenSwap.swap("dumpsys"); break;   // 1.24 패널 '위아래 바꾸기'와 같은 동작
+                            case "labels-reset":   // 1.25 시험용: 처음 세 번 보여 주는 아이콘 라벨 횟수를 0 으로
+                                Features.prefs(this).edit().remove(RecentsPanel.PREF_LABEL_INTRO).apply();
+                                L("panel label intro count reset");
+                                break;
                             case "seed": seedRecent(args.length > 2 ? Integer.parseInt(args[2]) : 8); break;
                             case "unseed": unseedRecent(); break;
                             default: L("panel: unknown " + sub);
@@ -2234,6 +2238,12 @@ public class SwipeHomeService extends AccessibilityService {
     };
     final Runnable reopenRun = this::reopenPanel;
 
+    /** 정리(HandleFix)의 포커스 되돌리기 탭 뒤: 패널이 키로 조작되던 중이면 선택을 되살린다. */
+    void restorePanelKeyFocus(int displayId) {
+        Strip st = strips.get(displayId);
+        if (st != null && st.panel != null && st.panel.restoreKeyFocus()) L("panel key focus restored d" + displayId);
+    }
+
     void cancelPanelReopen(String why) {
         if (reopenDisplay < 0) return;
         L("panel reopen cancelled: " + why);
@@ -2274,7 +2284,8 @@ public class SwipeHomeService extends AccessibilityService {
         }
         if (st.panel.showing) return;
         String front = frontOn(d);
-        if (!java.util.Objects.equals(front, reopenFront)) {
+        // 회전 직후에는 창 목록에서 앞 앱이 잠깐 안 잡힐 수 있다(기기: launcher3 -> null) → 둘 다 알 때만 비교
+        if (front != null && reopenFront != null && !front.equals(reopenFront)) {
             L("panel reopen skipped d" + d + ": front app changed " + reopenFront + " -> " + front);
             return;
         }

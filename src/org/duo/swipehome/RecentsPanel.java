@@ -53,7 +53,9 @@ final class RecentsPanel {
     LinearLayout buttons;
     GridLayout grid;
     /** 1.23: 회전 모드 버튼 (1.22 까지는 강제 세로 토글) */
-    TextView rotButton;
+    /** 회전 모드 버튼(1.25: 글자 대신 모드별 아이콘, 글은 contentDescription 에만). */
+    ImageView rotButton;
+    String rotShownMode;
     /** 1.23: 맨 위 줄의 시계·와이파이·배터리 */
     PanelStatusBar status;
     /** 1.24: 가운데 '위아래 바꾸기' 카드 */
@@ -63,7 +65,7 @@ final class RecentsPanel {
     ScreenSwap.State swapState;
     /** 1.20: 볼륨 동기화 켬/끔 버튼 (1.21: 단독 앱 Duo Vol Sync 의 리모컨) */
     TextView vsButton;
-    TextView btnRecentsTop, btnFocusTop;
+    ImageView btnRecentsTop, btnFocusTop;
     /** 좌우 배치 때 항목·버튼을 절대 위치로 놓는 판 */
     FrameLayout side;
     View firstItem;
@@ -81,6 +83,146 @@ final class RecentsPanel {
         if (focusPref != null) focusPref.setFocusedByDefault(false);
         focusPref = v;
         if (v != null) v.setFocusedByDefault(true);
+    }
+
+    // ---- 1.25 아이콘 버튼 설명 라벨
+    //   버튼 위에 뜨는 작은 말풍선(패널 창 안의 뷰, 터치 통과). 문구는 버튼의 contentDescription.
+    //   (1) 게임패드 포커스가 오면 뜨고 떠나면 사라짐 (2) 길게 누르면(클릭 아님) 1.5초 (3) 회전 버튼을 누른 직후 새 모드 1.5초
+    //   (돌아서 다시 연 경우 다시 연 뒤에) (4) 패널을 처음 세 번 열 때 모든 아이콘 라벨 2초(prefs panel_label_intro).
+    //   패널이 닫히거나 다시 그려질 때 모두 지운다.
+    static final long LABEL_FADE_MS = 150, LABEL_SHORT_MS = 1500, LABEL_INTRO_MS = 2000;
+    static final int LABEL_INTRO_TIMES = 3;
+    static final String PREF_LABEL_INTRO = "panel_label_intro";
+    FrameLayout labelLayer;
+    final java.util.HashMap<View, TextView> labels = new java.util.HashMap<>();
+    final java.util.HashMap<View, Runnable> labelTimers = new java.util.HashMap<>();
+    /** dump 용: 마지막으로 띄운 라벨 */
+    String lastLabel = "-";
+
+    void attachLabel(View b) {
+        if (b == null) return;
+        b.setOnFocusChangeListener((v, has) -> {
+            if (has && root != null && !root.isInTouchMode()) showLabel(v, 0);
+            else if (!has) hideLabel(v);
+        });
+        b.setOnLongClickListener(v -> { showLabel(v, LABEL_SHORT_MS); return true; });   // 길게 누름은 클릭이 아니다
+    }
+
+    boolean keyFocused(View b) {
+        return b.isFocused() && root != null && !root.isInTouchMode();
+    }
+
+    /** b 위에 라벨을 띄운다. ms > 0 이면 그 뒤 사라진다(그때 게임패드 포커스가 b 에 있으면 남긴다). */
+    void showLabel(View b, long ms) {
+        if (b == null || labelLayer == null || !showing || b.getVisibility() != View.VISIBLE || b.getWindowToken() == null) return;
+        CharSequence text = b.getContentDescription();
+        if (text == null || text.length() == 0) return;
+        TextView t = labels.get(b);
+        if (t == null) {
+            t = new TextView(ctx);
+            t.setTextColor(Color.WHITE);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            t.setSingleLine(true);
+            t.setPadding(dp(10), dp(4), dp(10), dp(5));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xE6303030);
+            bg.setCornerRadius(dp(12));
+            bg.setStroke(Math.max(1, dp(0.75f)), 0x40FFFFFF);
+            t.setBackground(bg);
+            t.setClickable(false);
+            t.setFocusable(View.NOT_FOCUSABLE);
+            t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);   // 버튼의 설명과 겹쳐 읽히지 않게
+            labels.put(b, t);
+        }
+        t.setText(text);
+        t.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int w = t.getMeasuredWidth(), h = t.getMeasuredHeight();
+        int[] bl = new int[2], ll = new int[2];
+        b.getLocationInWindow(bl);
+        labelLayer.getLocationInWindow(ll);
+        int bx = bl[0] - ll[0], by = bl[1] - ll[1];
+        int W = labelLayer.getWidth(), m = dp(4);
+        int cx = bx + b.getWidth() / 2;
+        int x, y;
+        if (cx < W / 3 || cx > W * 2 / 3) {
+            // 가장자리 버튼(아래 양쪽 모서리): 위아래로 버튼이 쌓여 있어 위에 띄우면 다른 버튼을 가린다 -> 화면 안쪽 옆, 세로 가운데
+            x = cx < W / 3 ? bx + b.getWidth() + dp(8) : bx - w - dp(8);
+            y = by + (b.getHeight() - h) / 2;
+        } else {
+            // 가운데(맞바꾸기) 버튼: 위아래에 두 화면 앱 아이콘이 있어 가리지 않게 오른쪽 옆(자리가 없으면 왼쪽)
+            x = bx + b.getWidth() + dp(8);
+            if (x + w > W - m) x = bx - w - dp(8);
+            y = by + (b.getHeight() - h) / 2;
+        }
+        x = Math.max(m, Math.min(x, W - w - m));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.leftMargin = x;
+        lp.topMargin = y;
+        if (t.getParent() == null) {
+            t.setAlpha(0f);
+            labelLayer.addView(t, lp);
+        } else {
+            t.setLayoutParams(lp);
+        }
+        t.animate().cancel();
+        t.animate().alpha(1f).setDuration(LABEL_FADE_MS).start();
+        lastLabel = text.toString();
+        Runnable old = labelTimers.remove(b);
+        if (old != null) svc.handler.removeCallbacks(old);
+        if (ms > 0) {
+            Runnable r = () -> { labelTimers.remove(b); if (!keyFocused(b)) hideLabel(b); };
+            labelTimers.put(b, r);
+            svc.handler.postDelayed(r, ms);
+        }
+    }
+
+    void hideLabel(View b) {
+        Runnable old = labelTimers.remove(b);
+        if (old != null) svc.handler.removeCallbacks(old);
+        final TextView t = labels.get(b);
+        if (t == null || t.getParent() == null) return;
+        t.animate().cancel();
+        t.animate().alpha(0f).setDuration(LABEL_FADE_MS)
+                .withEndAction(() -> { if (t.getAlpha() == 0f && t.getParent() != null) ((ViewGroup) t.getParent()).removeView(t); })
+                .start();
+    }
+
+    /** 모두 바로 지운다(닫기·다시 그리기·회전). */
+    void clearLabels() {
+        for (Runnable r : labelTimers.values()) svc.handler.removeCallbacks(r);
+        labelTimers.clear();
+        for (TextView t : labels.values()) {
+            t.animate().cancel();
+            if (t.getParent() != null) ((ViewGroup) t.getParent()).removeView(t);
+        }
+    }
+
+    /** 패널을 처음 몇 번 열 때: 모든 아이콘 버튼 라벨을 잠깐(슬라이드 인이 끝난 뒤). */
+    void maybeIntroLabels() {
+        android.content.SharedPreferences p = Features.prefs(ctx);
+        int n = p.getInt(PREF_LABEL_INTRO, 0);
+        if (n >= LABEL_INTRO_TIMES) return;
+        p.edit().putInt(PREF_LABEL_INTRO, n + 1).apply();
+        svc.handler.postDelayed(() -> {
+            if (!showing) return;
+            for (View b : new View[]{btnRecentsTop, btnFocusTop, rotButton, swapButton}) showLabel(b, LABEL_INTRO_MS);
+            svc.L("panel intro labels " + (n + 1) + "/" + LABEL_INTRO_TIMES);
+        }, IN_MS + 50);
+    }
+
+    /** 마지막으로 패널에 들어온 입력이 키(게임패드)였는지. 터치면 false. */
+    boolean keyMode;
+
+    /**
+     * 키로 조작하던 패널의 선택 되살리기(1.25). 다른 창에 주입된 탭(정리의 포커스 되돌리기)이 이 화면을 터치 모드로 바꾸면
+     * 회전 버튼 선택이 풀려 A 가 먹지 않았다(기기 확인). 열려 있고 키 조작 중이었을 때만.
+     */
+    boolean restoreKeyFocus() {
+        if (!attached || !showing || !keyMode || root == null || !root.isInTouchMode()) return false;
+        View f = focusPref != null ? focusPref : firstItem;
+        return f != null && f.requestFocusFromTouch();
     }
 
     /** 다음 show() 를 슬라이드 인 없이 바로 보이게(회전 버튼으로 돈 뒤 다시 열 때, 1.25). */
@@ -124,7 +266,12 @@ final class RecentsPanel {
     /** 키: BACK/ESC/B = 닫기, A = 누르기, 포커스가 없을 때 D패드 = 첫 항목에 포커스. */
     final class PanelRoot extends FrameLayout {
         PanelRoot(Context c) { super(c); }
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) keyMode = false;
+            return super.dispatchTouchEvent(e);
+        }
         @Override public boolean dispatchKeyEvent(KeyEvent e) {
+            keyMode = true;
             int k = e.getKeyCode();
             if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE || k == KeyEvent.KEYCODE_BUTTON_B) {
                 if (e.getAction() == KeyEvent.ACTION_UP) hide("back");
@@ -177,6 +324,27 @@ final class RecentsPanel {
         b.setPadding(dp(16), dp(8), dp(16), dp(8));
         b.setMinHeight(dp(40));
         b.setBackground(focusBg(0x33FFFFFF, 20));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    /**
+     * 둥근 아이콘 버튼(1.25 회전 모드): 맞바꾸기(⇅) 버튼과 같은 바탕·눌림·포커스 표시(focusBg). 지름은 옆 글자 버튼 높이
+     * (BTN_H_DP - 8 = 40dp)와 같게 해 줄이 맞는다. 아이콘 24dp + 안쪽 여백 8dp.
+     */
+    ImageView iconButton(int icon, String desc, View.OnClickListener l) {
+        ImageView b = new ImageView(ctx);
+        b.setImageResource(icon);
+        b.setScaleType(ImageView.ScaleType.CENTER);
+        int d = dp(BTN_H_DP - 8);
+        b.setMinimumWidth(d);
+        b.setMinimumHeight(d);
+        int p = (d - dp(24)) / 2;
+        b.setPadding(p, p, p, p);
+        b.setBackground(focusBg(0x33FFFFFF, (BTN_H_DP - 8) / 2f));
+        b.setContentDescription(desc);
         b.setFocusable(true);
         b.setClickable(true);
         b.setOnClickListener(l);
@@ -241,6 +409,11 @@ final class RecentsPanel {
             final View f = focusPref;
             root.post(() -> { if (showing && focusPref == f && !root.isInTouchMode()) f.requestFocus(); });
         }
+        if (instant && focusPref == rotButton) {
+            root.post(() -> showLabel(rotButton, LABEL_SHORT_MS));   // 회전 버튼으로 돈 뒤: 새 모드 이름
+        } else if (!instant) {
+            maybeIntroLabels();
+        }
         svc.applyStrip(displayId);   // 패널이 열려 있는 동안 알약 숨김
         // 1.24 업데이트 자동 확인(켜져 있고 24시간 지났을 때만). 슬라이드 인이 끝난 뒤에, 통신은 백그라운드 스레드.
         svc.handler.removeCallbacks(autoUpdateCheck);
@@ -278,12 +451,22 @@ final class RecentsPanel {
         TextView title = new TextView(ctx);
         title.setText(ctx.getString(R.string.panel_title));
         title.setTextColor(Color.WHITE);
-        TextView recentsTop = pillButton(ctx.getString(R.string.panel_recents_top), v -> { hide("button recents-top"); svc.panelRecentsTop(); });
-        TextView focusTop = pillButton(ctx.getString(R.string.panel_focus_top), v -> { hide("button focus-top"); svc.focusTopDisplay("panel"); });
+        // 1.25: "위 화면 최근 앱"도 아이콘 버튼(두 화면 기기에서 위 화면만 굵게 + 겹친 카드). 글은 contentDescription 에만.
+        ImageView recentsTop = iconButton(R.drawable.ic_recents_top, ctx.getString(R.string.panel_recents_top),
+                v -> { hide("button recents-top"); svc.panelRecentsTop(); });
+        // 1.25: "포커스 위로"도 아이콘 버튼(게임패드 + 위 화살표). 글은 contentDescription 에만.
+        ImageView focusTop = iconButton(R.drawable.ic_focus_top, ctx.getString(R.string.panel_focus_top),
+                v -> { hide("button focus-top"); svc.focusTopDisplay("panel"); });
         // 패널은 여기서 닫지 않는다. 화면이 실제로 돌면 회전 처리에서 닫히고, 방향이 그대로면(예: 이미 가로인데
         // 자동 → 강제 가로) 열린 채 글자만 바뀐다.
         // 1.25: 화면이 실제로 돌아 패널이 닫히면 회전이 자리 잡은 뒤 새 방향으로 다시 연다(svc.panelCycleRotation 의 예약).
-        rotButton = pillButton(ctx.getString(R.string.panel_rotation_auto), v -> { setFocusPref(rotButton); svc.panelCycleRotation(displayId); });
+        rotButton = iconButton(R.drawable.ic_rot_auto, ctx.getString(R.string.panel_rotation_auto),
+                v -> {
+                    setFocusPref(rotButton);
+                    svc.panelCycleRotation(displayId);
+                    // 새 모드 이름(돌면 이 패널은 닫히고 다시 연 뒤 show 에서 다시 띄운다)
+                    if (showing) rotButton.post(() -> showLabel(rotButton, LABEL_SHORT_MS));
+                });
         // 누르면 볼륨 동기화를 켜거나 끈다. 패널은 닫지 않고 글자만 바꾼다(상태를 바로 볼 수 있게).
         // 1.21: 실제 켜고 끄기는 단독 앱 Duo Vol Sync 가 한다. 리모컨 호출은 백그라운드에서, 결과로 글자만 갱신.
         vsButton = pillButton(ctx.getString(R.string.panel_volume_sync), v -> svc.volRemote.toggle(this::updateButtons));
@@ -317,9 +500,15 @@ final class RecentsPanel {
         buttons.setPadding(0, dp(10), 0, 0);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.rightMargin = dp(10);
-        buttons.addView(recentsTop, blp);
-        buttons.addView(focusTop, new LinearLayout.LayoutParams(blp));
-        buttons.addView(rotButton, new LinearLayout.LayoutParams(blp));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(BTN_H_DP - 8), dp(BTN_H_DP - 8));
+        tlp.rightMargin = dp(10);
+        buttons.addView(recentsTop, tlp);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(dp(BTN_H_DP - 8), dp(BTN_H_DP - 8));
+        flp.rightMargin = dp(10);
+        buttons.addView(focusTop, flp);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(BTN_H_DP - 8), dp(BTN_H_DP - 8));
+        rlp.rightMargin = dp(10);
+        buttons.addView(rotButton, rlp);
         buttons.addView(vsButton, new LinearLayout.LayoutParams(blp));
         col.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         updateButtons();
@@ -340,6 +529,16 @@ final class RecentsPanel {
         sv.setOnTouchListener((v, e) -> { tapDetector.onTouchEvent(e); return false; });
         col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
+
+        // 1.25: 아이콘 버튼 설명 라벨 레이어(맨 위, 터치를 받지 않음)와 각 버튼의 라벨 동작
+        labelLayer = new FrameLayout(ctx);
+        labelLayer.setClickable(false);
+        labelLayer.setFocusable(View.NOT_FOCUSABLE);
+        root.addView(labelLayer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        attachLabel(btnRecentsTop);
+        attachLabel(btnFocusTop);
+        attachLabel(rotButton);
+        attachLabel(swapButton);
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -397,6 +596,7 @@ final class RecentsPanel {
         if (!attached || !showing) return;
         showing = false;
         setFocusPref(null);
+        clearLabels();
         svc.cancelPanelReopen("panel closed (" + why + ")");
         if (status != null) status.stopLive();
         svc.L("recents panel hiding d" + displayId + " (" + why + ")");
@@ -423,6 +623,7 @@ final class RecentsPanel {
         if (!attached) return;
         boolean was = showing;
         showing = false;
+        clearLabels();
         if (status != null) status.stopLive();
         col.animate().cancel();
         scrim.animate().cancel();
@@ -437,6 +638,9 @@ final class RecentsPanel {
     void removeNow(String why) {
         if (!attached) return;
         svc.cancelPanelReopen("panel removed (" + why + ")");
+        clearLabels();
+        labels.clear();
+        labelLayer = null;
         attached = false;
         showing = false;
         if (col != null) col.animate().cancel();
@@ -463,8 +667,17 @@ final class RecentsPanel {
     void updateButtons() {
         if (rotButton == null) return;
         String mode = SwipeHomeService.rotationMode(ctx);
-        rotButton.setText(ctx.getString(SwipeHomeService.MODE_LANDSCAPE.equals(mode) ? R.string.panel_rotation_landscape
-                : SwipeHomeService.MODE_PORTRAIT.equals(mode) ? R.string.panel_rotation_portrait : R.string.panel_rotation_auto));
+        boolean land = SwipeHomeService.MODE_LANDSCAPE.equals(mode), port = SwipeHomeService.MODE_PORTRAIT.equals(mode);
+        rotButton.setImageResource(land ? R.drawable.ic_rot_landscape : port ? R.drawable.ic_rot_portrait : R.drawable.ic_rot_auto);
+        rotButton.setContentDescription(ctx.getString(land ? R.string.panel_rotation_landscape
+                : port ? R.string.panel_rotation_portrait : R.string.panel_rotation_auto));
+        // 모드가 바뀌면 아이콘이 반대 방향에서 1/4 바퀴 돌아 들어온다(150ms, 동작은 기다리지 않음). 처음 그릴 때는 그대로.
+        if (rotShownMode != null && !rotShownMode.equals(mode) && showing) {
+            rotButton.animate().cancel();
+            rotButton.setRotation(-90f);
+            rotButton.animate().rotation(0f).setDuration(OUT_MS).setInterpolator(new DecelerateInterpolator()).start();
+        }
+        rotShownMode = mode;
         if (vsButton != null) {
             // 단독 앱이 없거나 Provider 가 안 잡히면 숨긴다. 읽기 전에는 마지막으로 알던 값.
             Boolean on = svc.volRemote.lastEnabled;
@@ -601,6 +814,7 @@ final class RecentsPanel {
      *           오른쪽 아래 = 회전 모드, 볼륨 동기화.
      */
     void rebuildSide() {
+        clearLabels();
         side.removeAllViews();
         firstItem = null;
         int W = side.getWidth(), H = side.getHeight();

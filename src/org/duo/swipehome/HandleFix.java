@@ -258,6 +258,9 @@ final class HandleFix {
         if (prevFocus >= 0 && prevFocus == bottom && now != prevFocus) {
             svc.focusDisplay(prevFocus, "handlefix");
             focusNote = ", focus d" + now + " -> d" + prevFocus;
+            // 되돌리기 탭이 그 화면을 터치 모드로 바꿔 패널의 게임패드 선택이 풀린다 → 탭이 끝난 뒤 되살린다(1.25)
+            final int d = prevFocus;
+            svc.handler.postDelayed(() -> svc.restorePanelKeyFocus(d), 450);
         }
         busy = false;
         lastResult = result + focusNote + " in " + (SystemClock.uptimeMillis() - startedAt) + "ms";
