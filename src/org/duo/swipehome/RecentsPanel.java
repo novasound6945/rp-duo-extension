@@ -238,6 +238,39 @@ final class RecentsPanel {
         }, IN_MS + 50);
     }
 
+    float lastDownX, lastDownY;
+
+    /**
+     * 패널의 빈 곳 탭(1.27): 아래 버튼 둘레 BTN_SLOP_DP 안이면 가장 가까운 버튼을 누른 것으로 치고,
+     * 그 밖이라도 아래 버튼 띠(위 줄 버튼 위쪽 - BTN_SLOP_DP 부터 화면 아래까지) 안이면 닫지 않는다. 나머지 빈 곳은 예전처럼 닫는다.
+     */
+    void onEmptyTap() {
+        View[] vs = {btnRecentsTop, btnFocusTop, rotButton, vsButton, btnHelp};
+        float slop = dp(BTN_SLOP_DP), best = Float.MAX_VALUE;
+        View near = null;
+        int bandTop = Integer.MAX_VALUE;
+        int[] l = new int[2];
+        for (View v : vs) {
+            if (v == null || v.getParent() == null || v.getVisibility() != View.VISIBLE) continue;
+            v.getLocationOnScreen(l);
+            bandTop = Math.min(bandTop, l[1]);
+            float dx = Math.max(Math.max(l[0] - lastDownX, lastDownX - (l[0] + v.getWidth())), 0);
+            float dy = Math.max(Math.max(l[1] - lastDownY, lastDownY - (l[1] + v.getHeight())), 0);
+            float d = (float) Math.hypot(dx, dy);
+            if (d <= slop && d < best && v.isEnabled()) { best = d; near = v; }
+        }
+        if (near != null) {
+            svc.L("panel near-miss tap (" + (int) lastDownX + "," + (int) lastDownY + ") -> " + near.getContentDescription());
+            near.performClick();
+            return;
+        }
+        if (bandTop != Integer.MAX_VALUE && lastDownY >= bandTop - slop) {
+            svc.L("panel tap in button band (" + (int) lastDownX + "," + (int) lastDownY + ") ignored");
+            return;
+        }
+        hide("outside");
+    }
+
     /** 화면 좌표 e 가 v 안인지. */
     static boolean hit(View v, android.view.MotionEvent e) {
         if (v == null || v.getParent() == null) return false;
@@ -303,6 +336,8 @@ final class RecentsPanel {
         PanelRoot(Context c) { super(c); }
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
             if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                lastDownX = e.getRawX();
+                lastDownY = e.getRawY();
                 keyMode = false;
                 // (?) 라벨이 떠 있을 때 다른 곳을 누르면 바로 지운다((?) 자신은 toggleHelp 가 처리). 누른 것의 동작은 그대로.
                 if (helpShowing && !hit(btnHelp, e)) {
@@ -361,11 +396,11 @@ final class RecentsPanel {
         TextView b = new TextView(ctx);
         b.setText(text);
         b.setTextColor(Color.WHITE);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(16), dp(8), dp(16), dp(8));
-        b.setMinHeight(dp(40));
-        b.setBackground(focusBg(0x33FFFFFF, 20));
+        b.setPadding(dp(18), dp(8), dp(18), dp(8));
+        b.setMinHeight(dp(BTN_H_DP - 8));
+        b.setBackground(focusBg(0x33FFFFFF, (BTN_H_DP - 8) / 2f));
         b.setFocusable(true);
         b.setClickable(true);
         b.setOnClickListener(l);
@@ -379,11 +414,11 @@ final class RecentsPanel {
     ImageView iconButton(int icon, String desc, View.OnClickListener l) {
         ImageView b = new ImageView(ctx);
         b.setImageResource(icon);
-        b.setScaleType(ImageView.ScaleType.CENTER);
+        b.setScaleType(ImageView.ScaleType.FIT_CENTER);   // 아이콘 24dp 그림을 28dp 로(버튼 52dp 에 비례)
         int d = dp(BTN_H_DP - 8);
         b.setMinimumWidth(d);
         b.setMinimumHeight(d);
-        int p = (d - dp(24)) / 2;
+        int p = (d - dp(28)) / 2;
         b.setPadding(p, p, p, p);
         b.setBackground(focusBg(0x33FFFFFF, (BTN_H_DP - 8) / 2f));
         b.setContentDescription(desc);
@@ -477,7 +512,7 @@ final class RecentsPanel {
         if (attached) return true;
         root = new PanelRoot(ctx);
         root.setClickable(true);
-        root.setOnClickListener(v -> hide("outside"));
+        root.setOnClickListener(v -> onEmptyTap());
         // 클릭 가능한 뷰는 기본(FOCUSABLE_AUTO)으로 포커스를 받아 D패드 첫 입력이 바탕에 걸린다 — 막는다.
         root.setFocusable(View.NOT_FOCUSABLE);
 
@@ -848,7 +883,13 @@ final class RecentsPanel {
         return box;
     }
 
-    static final int CELL_W_DP = 96, CELL_H_DP = 104, EDGE_DP = 10, BTN_H_DP = 48;
+    static final int CELL_W_DP = 96, CELL_H_DP = 104, EDGE_DP = 10, BTN_H_DP = 60;
+    /**
+     * 아래 버튼(1.27): 지름·높이 BTN_H_DP - 8 = 52dp(1.26 까지 40dp — 작고 화면 끝에 붙어 빗나간 탭이 패널을 닫았다, 사용자 보고).
+     * 화면 아래에서 BTN_BOTTOM_DP, 좌우 가장자리에서 BTN_EDGE_DP 띄우고, 위아래 두 줄 사이 BTN_GAP_DP.
+     * 빗나간 탭: 버튼 둘레 BTN_SLOP_DP 안이면 가장 가까운 버튼을 누른 것으로, 그 밖이라도 아래 버튼 띠 안이면 닫지 않는다(onEmptyTap).
+     */
+    static final int BTN_BOTTOM_DP = 14, BTN_EDGE_DP = 16, BTN_GAP_DP = 10, BTN_SLOP_DP = 12;
     /** 좌우 배치 때 실제로 놓은 칸 수(dump 용) */
     int sideSlots, sideCols, sideRows;
 
@@ -869,7 +910,8 @@ final class RecentsPanel {
         int sideW = (W - W / 3) / 2 - edge;
         int cols = Math.max(1, Math.min(3, sideW / cw));
         // 버튼 자리: 왼쪽 2개, 오른쪽 1개를 아래에 세로로 쌓는다.
-        int leftBtnH = 2 * bh + dp(8), rightBtnH = 2 * bh + dp(8);
+        int btnArea = dp(BTN_BOTTOM_DP + 2 * (BTN_H_DP - 8) + BTN_GAP_DP);
+        int leftBtnH = btnArea, rightBtnH = btnArea;
         int rowsL = Math.max(1, (H - leftBtnH - dp(4)) / ch);
         int rowsR = Math.max(1, (H - rightBtnH - dp(4)) / ch);
         sideCols = cols;
@@ -921,11 +963,12 @@ final class RecentsPanel {
         }
         placeSwapCard(W, H, edge + cols * cw, W - edge - cols * cw);
         // 버튼: 아래 좌우 모서리
-        addSideButton(btnFocusTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(4));
-        addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(8) + bh);
-        addSideButton(rotButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(4));
-        addSideButton(vsButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(8) + bh);
-        addSideButton(btnHelp, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, dp(4));   // 1.25 (?) 맨 아래 줄 가운데
+        int bEdge = dp(BTN_EDGE_DP), b1 = dp(BTN_BOTTOM_DP), b2 = dp(BTN_BOTTOM_DP + BTN_H_DP - 8 + BTN_GAP_DP);
+        addSideButton(btnFocusTop, Gravity.LEFT | Gravity.BOTTOM, bEdge, b1);
+        addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, bEdge, b2);
+        addSideButton(rotButton, Gravity.RIGHT | Gravity.BOTTOM, bEdge, b1);
+        addSideButton(vsButton, Gravity.RIGHT | Gravity.BOTTOM, bEdge, b2);
+        addSideButton(btnHelp, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, b1);   // 1.25 (?) 맨 아래 줄 가운데
         View f0 = focusPref != null ? focusPref : firstItem;
         if (f0 != null && !root.isInTouchMode()) f0.requestFocus();
     }
@@ -933,7 +976,8 @@ final class RecentsPanel {
     void addSideButton(View b, int gravity, int sideMargin, int bottom) {
         if (b == null) return;
         if (b.getParent() != null) ((ViewGroup) b.getParent()).removeView(b);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(BTN_H_DP - 8));
+        int h = dp(BTN_H_DP - 8);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(b instanceof ImageView ? h : ViewGroup.LayoutParams.WRAP_CONTENT, h);
         lp.gravity = gravity;
         if ((gravity & Gravity.LEFT) == Gravity.LEFT) lp.leftMargin = sideMargin; else lp.rightMargin = sideMargin;
         lp.bottomMargin = bottom;
@@ -1061,13 +1105,29 @@ final class RecentsPanel {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int h = swapCard.getMeasuredHeight();
         // 1.25: 맨 아래 줄 가운데에 (?) 버튼이 오므로 그 줄 높이를 비우고 남은 높이의 가운데에
-        H = H - dp(BTN_H_DP) - dp(4);
+        H = H - dp(BTN_BOTTOM_DP + BTN_H_DP - 8 + 6);
         if (h > H - dp(8)) { swapCard.setVisibility(View.GONE); swapPlaced = "hidden (short " + H + "px)"; return; }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = leftEnd + (mid - cardW) / 2;
         lp.topMargin = Math.max(0, (H - h) / 2);
         side.addView(swapCard, lp);
         swapPlaced = lp.leftMargin + "," + lp.topMargin + " " + cardW + "x" + h;
+    }
+
+    /** dump 용: 아래 버튼들의 화면 좌표(left,top-right,bottom). */
+    String buttonBounds() {
+        StringBuilder b = new StringBuilder();
+        String[] names = {"recentsTop", "focusTop", "rotation", "volume", "help"};
+        View[] vs = {btnRecentsTop, btnFocusTop, rotButton, vsButton, btnHelp};
+        for (int i = 0; i < vs.length; i++) {
+            View v = vs[i];
+            if (v == null || v.getParent() == null || v.getVisibility() != View.VISIBLE) continue;
+            int[] l = new int[2];
+            v.getLocationOnScreen(l);
+            b.append(' ').append(names[i]).append('=').append(l[0]).append(',').append(l[1]).append('-')
+                    .append(l[0] + v.getWidth()).append(',').append(l[1] + v.getHeight());
+        }
+        return b.toString();
     }
 
     /** dump 용: 카드 자리 */

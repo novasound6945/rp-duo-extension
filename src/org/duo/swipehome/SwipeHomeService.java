@@ -628,6 +628,7 @@ public class SwipeHomeService extends AccessibilityService {
             pw.println("  panel PANEL_SIDE_LAYOUT=" + PANEL_SIDE_LAYOUT
                     + (st.panel != null ? " slots=" + st.panel.sideSlots + " cols/side=" + st.panel.sideCols + " rows=" + st.panel.sideRows : "")
                     + " seeded=" + seededPkgs.size());
+            if (st.panel != null && st.panel.attached) pw.println("  panel buttons" + st.panel.buttonBounds());
             pw.println("  panel showing=" + (st.panel != null && st.panel.showing) + " attached=" + (st.panel != null && st.panel.attached)
                     + " focusTop=" + focusTopResult);
             pw.println("  swap " + screenSwap.state() + " busy=" + screenSwap.busy + " card=" + (st.panel != null ? st.panel.swapPlaced : "-")
