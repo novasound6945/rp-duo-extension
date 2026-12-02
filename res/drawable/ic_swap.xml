@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 화면 맞바꾸기: 위로 가는 화살표(왼쪽)와 아래로 가는 화살표(오른쪽)가 엇갈린 교환 표시 -->
+<!-- 화면 맞바꾸기(1.25): 같은 굵기의 위·아래 두 화면 기기(왼쪽) + 위로 가는 화살표와 아래로 가는 화살표가 엇갈린 교환 표시(오른쪽) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="28dp" android:height="28dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineJoin="round"
+        android:pathData="M3.6,2.6h7.8a1.2,1.2 0 0,1 1.2,1.2v5.6a1.2,1.2 0 0,1 -1.2,1.2h-7.8a1.2,1.2 0 0,1 -1.2,-1.2v-5.6a1.2,1.2 0 0,1 1.2,-1.2z
+            M3.6,13.4h7.8a1.2,1.2 0 0,1 1.2,1.2v5.6a1.2,1.2 0 0,1 -1.2,1.2h-7.8a1.2,1.2 0 0,1 -1.2,-1.2v-5.6a1.2,1.2 0 0,1 1.2,-1.2z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
         android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M8,19V5 M4,9l4,-4l4,4 M16,5v14 M12,15l4,4l4,-4" />
+        android:pathData="M16.2,19.5V4.5 M14,6.7l2.2,-2.2l2.2,2.2 M20.4,4.5v15 M18.2,17.3l2.2,2.2l2.2,-2.2" />
 </vector>

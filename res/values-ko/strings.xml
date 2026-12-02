@@ -26,6 +26,7 @@
     <string name="panel_volume_sync_off">볼륨 동기화: 꺼짐</string>
     <string name="pip_close">PIP 닫기</string>
     <string name="panel_swap">위아래 바꾸기</string>
+    <string name="panel_help">버튼 설명</string>
     <string name="swap_home">홈</string>
 
     <!-- 설정 화면 (1.22) -->

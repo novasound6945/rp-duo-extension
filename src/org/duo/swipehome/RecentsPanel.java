@@ -66,6 +66,10 @@ final class RecentsPanel {
     /** 1.20: 볼륨 동기화 켬/끔 버튼 (1.21: 단독 앱 Duo Vol Sync 의 리모컨) */
     TextView vsButton;
     ImageView btnRecentsTop, btnFocusTop;
+    /** (?) 버튼(1.25): 누르면 모든 아이콘 버튼 라벨을 한꺼번에 HELP_MS 동안. 다시 누르거나 다른 곳을 누르면 바로 지운다. */
+    ImageView btnHelp;
+    boolean helpShowing;
+    static final long HELP_MS = 4000;
     /** 좌우 배치 때 항목·버튼을 절대 위치로 놓는 판 */
     FrameLayout side;
     View firstItem;
@@ -191,6 +195,8 @@ final class RecentsPanel {
 
     /** 모두 바로 지운다(닫기·다시 그리기·회전). */
     void clearLabels() {
+        helpShowing = false;
+        svc.handler.removeCallbacks(helpEnd);
         for (Runnable r : labelTimers.values()) svc.handler.removeCallbacks(r);
         labelTimers.clear();
         for (TextView t : labels.values()) {
@@ -198,6 +204,26 @@ final class RecentsPanel {
             if (t.getParent() != null) ((ViewGroup) t.getParent()).removeView(t);
         }
     }
+
+    /** 라벨을 붙이는 아이콘 버튼들((?) 자신은 빼고). "볼륨 동기화"는 글자 버튼이라 없음. */
+    View[] labeledButtons() { return new View[]{btnRecentsTop, btnFocusTop, rotButton, swapButton}; }
+
+    /** (?) 버튼: 라벨이 떠 있으면 지우고, 아니면 모두 HELP_MS 동안. 패널은 닫지 않는다. */
+    void toggleHelp() {
+        if (helpShowing) {
+            clearLabels();
+            svc.L("panel help labels hidden (button)");
+            return;
+        }
+        clearLabels();
+        for (View b : labeledButtons()) showLabel(b, HELP_MS);
+        helpShowing = true;
+        svc.handler.removeCallbacks(helpEnd);
+        svc.handler.postDelayed(helpEnd, HELP_MS);
+        svc.L("panel help labels shown");
+    }
+
+    final Runnable helpEnd = () -> helpShowing = false;
 
     /** 패널을 처음 몇 번 열 때: 모든 아이콘 버튼 라벨을 잠깐(슬라이드 인이 끝난 뒤). */
     void maybeIntroLabels() {
@@ -207,9 +233,18 @@ final class RecentsPanel {
         p.edit().putInt(PREF_LABEL_INTRO, n + 1).apply();
         svc.handler.postDelayed(() -> {
             if (!showing) return;
-            for (View b : new View[]{btnRecentsTop, btnFocusTop, rotButton, swapButton}) showLabel(b, LABEL_INTRO_MS);
+            for (View b : labeledButtons()) showLabel(b, LABEL_INTRO_MS);
             svc.L("panel intro labels " + (n + 1) + "/" + LABEL_INTRO_TIMES);
         }, IN_MS + 50);
+    }
+
+    /** 화면 좌표 e 가 v 안인지. */
+    static boolean hit(View v, android.view.MotionEvent e) {
+        if (v == null || v.getParent() == null) return false;
+        int[] l = new int[2];
+        v.getLocationOnScreen(l);
+        float x = e.getRawX(), y = e.getRawY();
+        return x >= l[0] && x < l[0] + v.getWidth() && y >= l[1] && y < l[1] + v.getHeight();
     }
 
     /** 마지막으로 패널에 들어온 입력이 키(게임패드)였는지. 터치면 false. */
@@ -267,7 +302,14 @@ final class RecentsPanel {
     final class PanelRoot extends FrameLayout {
         PanelRoot(Context c) { super(c); }
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) keyMode = false;
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                keyMode = false;
+                // (?) 라벨이 떠 있을 때 다른 곳을 누르면 바로 지운다((?) 자신은 toggleHelp 가 처리). 누른 것의 동작은 그대로.
+                if (helpShowing && !hit(btnHelp, e)) {
+                    clearLabels();
+                    svc.L("panel help labels hidden (touch)");
+                }
+            }
             return super.dispatchTouchEvent(e);
         }
         @Override public boolean dispatchKeyEvent(KeyEvent e) {
@@ -539,6 +581,9 @@ final class RecentsPanel {
         attachLabel(btnFocusTop);
         attachLabel(rotButton);
         attachLabel(swapButton);
+        btnHelp = iconButton(R.drawable.ic_help, ctx.getString(R.string.panel_help), v -> toggleHelp());
+        btnHelp.setImageAlpha(180);   // 다른 버튼보다 덜 눈에 띄게(물음표만 흐리게, 바탕·포커스 표시는 같게)
+        attachLabel(btnHelp);
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -654,6 +699,7 @@ final class RecentsPanel {
         side = null;
         btnRecentsTop = null;
         btnFocusTop = null;
+        btnHelp = null;
         if (status != null) status.stopLive();
         status = null;
         rotButton = null;
@@ -879,6 +925,7 @@ final class RecentsPanel {
         addSideButton(btnRecentsTop, Gravity.LEFT | Gravity.BOTTOM, edge, dp(8) + bh);
         addSideButton(rotButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(4));
         addSideButton(vsButton, Gravity.RIGHT | Gravity.BOTTOM, edge, dp(8) + bh);
+        addSideButton(btnHelp, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, dp(4));   // 1.25 (?) 맨 아래 줄 가운데
         View f0 = focusPref != null ? focusPref : firstItem;
         if (f0 != null && !root.isInTouchMode()) f0.requestFocus();
     }
@@ -1013,6 +1060,8 @@ final class RecentsPanel {
         swapCard.measure(View.MeasureSpec.makeMeasureSpec(cardW, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int h = swapCard.getMeasuredHeight();
+        // 1.25: 맨 아래 줄 가운데에 (?) 버튼이 오므로 그 줄 높이를 비우고 남은 높이의 가운데에
+        H = H - dp(BTN_H_DP) - dp(4);
         if (h > H - dp(8)) { swapCard.setVisibility(View.GONE); swapPlaced = "hidden (short " + H + "px)"; return; }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = leftEnd + (mid - cardW) / 2;

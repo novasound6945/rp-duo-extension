@@ -27,6 +27,7 @@
     <string name="pip_close">Close PIP</string>
     <string name="panel_swap">Swap screens</string>
     <string name="swap_home">Home</string>
+    <string name="panel_help">Button help</string>
 
     <!-- settings screen -->
     <string name="settings_service_on">Accessibility service: on</string>

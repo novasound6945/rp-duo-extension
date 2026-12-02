@@ -131,6 +131,7 @@ Retroid Pocket Duo(듀얼 화면) 아래 화면에 위 화면과 같은 홈 제�
   - 길게 눌렀을 때(길게 누르면 버튼이 눌리지 않습니다).
   - 회전 버튼을 누른 직후 새 모드 이름.
   - 패널을 처음 세 번 열 때 모두 잠깐.
+  - 맨 아래 줄 가운데의 **(?) 버튼**을 누를 때 모두 4초. 다시 누르거나 다른 곳을 누르면 바로 사라지고, 패널은 닫히지 않습니다.
 - **화면 맞바꾸기** (가운데): 위 화면 앱 아이콘, 교환 버튼(⇅), 아래 화면 앱 아이콘이 실제 화면처럼 세로로 놓입니다. 교환 버튼을 누르면
   위 화면 앱은 아래로, 아래 화면 앱은 위로 옮기고 패널을 닫습니다. 한쪽이 홈이면 앱만 반대쪽으로 옮기고 앱이 있던 화면은 홈으로 갑니다.
   둘 다 홈이거나, 같은 앱이 두 화면을 함께 쓰는 중이면(아래 화면에 그 앱의 창이 떠 있는 듀얼 화면 게임 등) 버튼이 흐리게 바뀌고
@@ -389,7 +390,9 @@ While the rotation mode is Landscape or Portrait, both screens are kept in that 
   - while the gamepad selection is on it,
   - when you long-press it (a long press does not activate the button),
   - right after the rotation button is pressed (the new mode),
-  - for all of them briefly the first three times the panel opens.
+  - for all of them briefly the first three times the panel opens,
+  - for all of them for 4 seconds when you press the **(?) button** in the middle of the bottom row (press it again or touch anywhere
+    else to hide them; the panel stays open).
 - At the bottom right, above the rotation button: **Volume sync: on/off** (only when
   Duo Vol Sync is installed, see the appendix).
 - **Swap screens** (middle): the top-screen app icon, a swap button (⇅) and the lower-screen app icon, stacked like the real screens. The
