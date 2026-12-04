@@ -11,8 +11,12 @@
 #
 # Environment (all optional):
 #   ANDROID_SDK_ROOT  SDK path (default $HOME/Library/Android/sdk, then $ANDROID_HOME)
-#   BUILD_TOOLS       build-tools dir (default: highest version under $SDK/build-tools)
-#   PLATFORM          android.jar path (default: highest $SDK/platforms/android-*)
+#   BUILD_TOOLS       build-tools dir (default: $SDK/build-tools/$PIN_BUILD_TOOLS if installed,
+#                     otherwise the highest version under $SDK/build-tools)
+#   PLATFORM          android.jar path (default: $SDK/platforms/$PIN_PLATFORM/android.jar if installed,
+#                     otherwise the highest $SDK/platforms/android-*)
+# Release builds use the pinned versions below so a newer SDK on the build machine
+# does not change the output.
 #   KEYSTORE          signing keystore (default ./debug.keystore, created if missing)
 #   KEY_ALIAS         key alias (default duoswipe)
 #   KEY_PASS          store/key password (default duoswipe-debug, debug key only)
@@ -32,6 +36,14 @@ if [ -z "$SDK" ]; then
 fi
 [ -n "$SDK" ] && [ -d "$SDK" ] || die "Android SDK not found (set ANDROID_SDK_ROOT or ANDROID_HOME)"
 
+PIN_BUILD_TOOLS="${PIN_BUILD_TOOLS:-32.1.0-rc1}"
+PIN_PLATFORM="${PIN_PLATFORM:-android-32}"
+if [ -z "${BUILD_TOOLS:-}" ] && [ -d "$SDK/build-tools/$PIN_BUILD_TOOLS" ]; then
+  BUILD_TOOLS="$SDK/build-tools/$PIN_BUILD_TOOLS"
+fi
+if [ -z "${PLATFORM:-}" ] && [ -f "$SDK/platforms/$PIN_PLATFORM/android.jar" ]; then
+  PLATFORM="$SDK/platforms/$PIN_PLATFORM/android.jar"
+fi
 if [ -z "${BUILD_TOOLS:-}" ]; then
   [ -d "$SDK/build-tools" ] || die "no $SDK/build-tools (install build-tools or set BUILD_TOOLS)"
   v="$(ls "$SDK/build-tools" | sort -V | tail -1)"

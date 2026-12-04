@@ -267,7 +267,7 @@ Gradle 없이 Android SDK 의 build-tools 와 JDK 만 씁니다.
 NO_LOCAL_RES=1 ./build.sh     # out/duo-swipe-home-public.apk (res-local/ 빼고)
 ```
 - SDK: `ANDROID_SDK_ROOT`(기본 `$HOME/Library/Android/sdk`, 없으면 `ANDROID_HOME`)
-- build-tools: `BUILD_TOOLS`(기본: 설치된 것 중 가장 높은 버전), android.jar: `PLATFORM`(기본: 가장 높은 `platforms/android-*`)
+- build-tools: `BUILD_TOOLS`(기본: `32.1.0-rc1` 이 있으면 그것, 없으면 설치된 것 중 가장 높은 버전), android.jar: `PLATFORM`(기본: `android-32` 가 있으면 그것, 없으면 가장 높은 `platforms/android-*`). 릴리즈는 고정 버전으로 만듭니다.
 - 서명: `KEYSTORE`(기본 `./debug.keystore`, 없으면 만듦), `KEY_ALIAS`(기본 `duoswipe`), `KEY_PASS`(기본 `duoswipe-debug`)
 - minSdk 30, targetSdk 32. build-tools 32.1.0-rc1, android-32, JDK 25 로 빌드했습니다.
 
@@ -598,7 +598,7 @@ No Gradle; only the Android SDK build-tools and a JDK.
 NO_LOCAL_RES=1 ./build.sh     # out/duo-swipe-home-public.apk (without res-local/)
 ```
 - SDK: `ANDROID_SDK_ROOT` (default `$HOME/Library/Android/sdk`, then `ANDROID_HOME`)
-- build-tools: `BUILD_TOOLS` (default: highest installed), android.jar: `PLATFORM` (default: highest `platforms/android-*`)
+- build-tools: `BUILD_TOOLS` (default: `32.1.0-rc1` if installed, otherwise the highest installed), android.jar: `PLATFORM` (default: `android-32` if installed, otherwise the highest `platforms/android-*`). Releases are built with the pinned versions.
 - Signing: `KEYSTORE` (default `./debug.keystore`, created if missing), `KEY_ALIAS` (default `duoswipe`), `KEY_PASS` (default `duoswipe-debug`)
 - minSdk 30, targetSdk 32. Built with build-tools 32.1.0-rc1, android-32 and JDK 25.
 
