@@ -811,7 +811,40 @@ public class SwipeHomeService extends AccessibilityService {
             if (skipPkg != null && p.equals(skipPkg)) continue;
             return p;
         }
+        // 1.30: 앱 창(TYPE_APPLICATION)이 없으면 종류를 모르는 창(-1: Presentation·특수 SurfaceView 창 등) 가운데 일반 앱의 것을 앞 앱으로.
+        //   StarDroid Duo 는 아래 화면에서 자기 앱 창 위에 전체 화면 Presentation 창(-1)을 띄워, 패널이 열려 있으면 목록에 그 창만 남았다
+        //   → '앱 없음 = 홈'으로 판정돼 맞바꾸기 카드가 홈으로 바뀌었다(사용자 보고). 일반 앱 = 실행 아이콘이 있고 systemui·이 앱이 아님
+        //   (예: 기기의 게임 도우미 오버레이는 실행 아이콘이 없어 제외). 위 화면 앱이 아래에 띄운 Presentation 은 이 값이 위 화면 앞 앱과 같아
+        //   '같은 앱'(두 화면 앱)으로 판정된다.
+        for (AccessibilityWindowInfo w : wd) {
+            int t = w.getType();
+            if (t == AccessibilityWindowInfo.TYPE_APPLICATION || t == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
+                    || t == AccessibilityWindowInfo.TYPE_SYSTEM || t == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+                    || t == AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER || t == 6 /* TYPE_MAGNIFICATION_OVERLAY (API 33) */) continue;
+            if (w.isInPictureInPictureMode()) continue;
+            String p = rootPackage(w);
+            if (p == null || (skipPkg != null && p.equals(skipPkg))) continue;
+            if (isUserFacingApp(p)) return p;
+        }
         return null;
+    }
+
+    static final java.util.HashMap<String, Boolean> userAppCache = new java.util.HashMap<>();
+
+    /** 실행 아이콘이 있는 일반 앱인지(systemui·이 앱 제외). 메인 스레드 캐시. */
+    static boolean isUserFacingApp(String pkg) {
+        SwipeHomeService s = instance;
+        if (s == null || pkg.equals(s.getPackageName()) || pkg.equals("com.android.systemui")) return false;
+        Boolean b = userAppCache.get(pkg);
+        if (b == null) {
+            try {
+                b = s.getPackageManager().getLaunchIntentForPackage(pkg) != null;
+            } catch (RuntimeException e) {
+                b = false;
+            }
+            userAppCache.put(pkg, b);
+        }
+        return b;
     }
 
     static String rootPackage(AccessibilityWindowInfo w) {
@@ -885,6 +918,8 @@ public class SwipeHomeService extends AccessibilityService {
             // 이때도 띠와 아래 화면 회전을 그대로 둔다(이렇게 하지 않으면 홈으로 돌아갈 때
             // 아래 화면이 가로로 되돌아갔다).
             if (same && top0 != null && top0.equals(defaultHomePackage())) same = false;
+            // 1.30: 앞 앱은 frontPackage 한 곳에서(앱 창이 없으면 일반 앱의 -1 창). 위 화면 앱의 Presentation 은 same 으로 위에서 처리됨.
+            if (topD == null) topD = frontPackage(wd, me);
             s.frontPkg = topD;
             // 전체 화면 판정은 이 앱의 시험 화면(ImmersiveProbeActivity)도 앞 앱으로 친다.
             String frontAny = frontPackage(wd, null);

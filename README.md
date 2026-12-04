@@ -244,6 +244,7 @@ adb shell dumpsys activity service org.duo.swipehome/.SwipeHomeService panel sho
 - **화면 맞바꾸기**: 앱을 그 앱의 실행 아이콘과 같은 방법으로 반대 화면에 다시 여는 방식입니다. 확인한 앱(설정, 시계, Chrome)은 프로세스와 화면이 그대로
   옮겨졌고 다시 시작하지 않았습니다. 다만 앱 아이콘이 아닌 다른 경로로 열린 화면(다른 앱의 링크로 연 화면 등)은 옮길 때 그 앱의 첫 화면이 하나 더
   열릴 수 있습니다(기기에서 확인). 그 밖의 앱은 확인하지 않았습니다.
+  자기 화면 위에 특수한 전체 화면 창을 띄우는 앱(StarDroid Duo 등)도 아래 화면에 있으면 그 앱으로 알아봅니다(1.30, 예전에는 '홈'으로 보였음).
 - **강제 세로 + 레트로이드 '강제 가로'**: 회전 모드가 강제 세로인 채로 레트로이드 '강제 가로'를 켜면 위 화면은 세로, 아래 화면은 가로가
   될 수 있습니다. 레트로이드 '강제 가로'는 꺼 두고 이 앱의 회전 모드를 쓰세요.
 - **전체 화면 판정**: 아래 화면 앱이 같은 창 안에서 전체 화면으로 바뀌는 경우(영상 앱의 전체 화면 버튼 등)는 2초마다 다시 읽어서,
@@ -571,6 +572,8 @@ switch on in the settings screen:
 - **Swap screens** reopens each app on the other screen the same way its launcher icon does. The apps checked (Settings, Clock, Chrome) moved
   with their process and screen intact and did not restart. A screen that was opened some other way than the app icon (for example from a
   link in another app) can get an extra copy of the app's first screen on top when moved (seen on the device). Other apps were not checked.
+  An app that covers its own screen with a special full-screen window (StarDroid Duo, for example) is recognised on the lower screen too
+  (1.30; earlier it showed as "home").
 - **Portrait mode plus Retroid's Force landscape**: if Retroid's Force landscape is turned on while the rotation mode is Portrait, the top
   screen can end up portrait and the lower screen landscape. Keep Retroid's Force landscape off and use this app's rotation mode.
 - **Full-screen detection**: when a lower-screen app switches to full screen inside the same window (e.g. a video player's full-screen
